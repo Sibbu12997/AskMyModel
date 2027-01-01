@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "chore/**", "fix/**", "feature/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  service:
+    name: Service tests (Node.js 26)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: Service/Source/package-lock.json
+      - name: Install dependencies
+        working-directory: Service/Source
+        run: npm ci
+      - name: Validate configuration
+        working-directory: Service/Source
+        run: npm run check
+      - name: Run service tests
+        working-directory: Service/Source
+        env:
+          ASKMYMODEL_TEST_STRICT: "1"
+        run: npm test
+
+  visuals:
+    name: Power BI visual (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [Visual/Source, Visual/Source-Address]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - name: Install dependencies
+        working-directory: ${{ matrix.project }}
+        run: npm ci
+      - name: Lint
+        working-directory: ${{ matrix.project }}
+        run: npm run lint
+      - name: Package visual
+        working-directory: ${{ matrix.project }}
+        run: npm run package
+
+  linux-kit:
+    name: Linux server-kit checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check shell syntax
+        run: |
+          bash -n Build-Tools/tools/test-server-kit.sh
+          bash -n Build-Tools/tools/build-server-kit.sh
+          bash -n Server-Kit/Source/*.sh
+      - name: Run Linux server-kit dry-run tests
+        run: bash Build-Tools/tools/test-server-kit.sh
