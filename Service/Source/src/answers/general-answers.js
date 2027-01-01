@@ -140,7 +140,7 @@ function metaAnswer(question) {
   if (META.connection.test(q) && own !== "trouble" && !(own === "how" && !/\bmodel\b/i.test(q))) {
     const aiAsked = /\b(ai|llm|language model|which model are you)\b/i.test(q);
     return { answer: `Answers come from ${report}${range ? `, which has ${main.toLowerCase()} data ${range}` : ""}.${calNote()}\n\n${CONFIG.service
-      ? `Your questions are read by an AI model on the RoutePro AI server${aiAsked ? ` (${AI_NAME()})` : ""}. The numbers come from the published report in Power BI, with your own access: you only see data you're allowed to see.`
+      ? `Your questions are read by an AI model on the Ask My Model server${aiAsked ? ` (${AI_NAME()})` : ""}. The numbers come from the published report in Power BI, with your own access: you only see data you're allowed to see.`
       : `Your questions are read by an AI model that runs on this computer${aiAsked ? ` (${AI_NAME()})` : ""}; the numbers come straight from the report, and no data leaves this computer.`}` };
   }
   const kind = own;
@@ -151,7 +151,7 @@ function metaAnswer(question) {
   if (kind === "how" || META.capabilities.test(q) || META.howMuch.test(q) || (META.aboutMe.test(q) && !META.dataList.test(q))) {
     let steps = false; try { steps = require("./process").hasProcesses(); } catch { steps = false; }
     const b = breakdowns();
-    return { answer: `RoutePro AI answers questions about ${report} from its live data: totals, top and bottom lists, trends, comparisons between periods, shares, rankings and year to date. Available figures: ${friendlyMeasureList(6)}${b.length ? `, by ${b.join(", ")}` : ""}, for any period.${steps ? " It also explains RoutePro processes step by step." : ""}`, suggestions: steps ? [...samples, { label: "RoutePro processes", question: "List the RoutePro processes" }] : samples, suggestionsTitle: "For example:" };
+    return { answer: `Ask My Model answers questions about ${report} from its live data: totals, top and bottom lists, trends, comparisons between periods, shares, rankings and year to date. Available figures: ${friendlyMeasureList(6)}${b.length ? `, by ${b.join(", ")}` : ""}, for any period.${steps ? " It also explains RoutePro processes step by step." : ""}`, suggestions: steps ? [...samples, { label: "RoutePro processes", question: "List the RoutePro processes" }] : samples, suggestionsTitle: "For example:" };
   }
   if (kind === "what" || kind === "when" || META.dataList.test(q)) {
     const b = breakdowns();
