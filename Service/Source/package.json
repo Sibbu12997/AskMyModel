@@ -1,13 +1,12 @@
 {
   "name": "ask-my-model-bridge",
   "version": "2.0.0",
-  "description": "Ask My Model bridge: Power BI visual -> local AI plan -> DAX -> Power BI Desktop model, or a published model (Service test mode)",
+  "description": "Ask My Model bridge: Power BI visual to local AI plan and constrained DAX execution",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "check": "node scripts/check-config.js",
-    "test": "node tests/run-tests.js",
-    "e2e": "node tests/e2e-test.js"
+    "test": "node tests/run-tests.js"
   },
   "keywords": [],
   "author": "",
