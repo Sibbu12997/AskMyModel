@@ -1,0 +1,37 @@
+# Ask My Model's FIXED address: a Cloudflare named tunnel to the bridge (127.0.0.1:3220 on this server; the
+# route itself is set in the Cloudflare dashboard). Installed always, switched on only by
+#   askmymodel-admin use-fixed-address        (the Server Panel's Change address... > Switch to fixed)
+# and off again by use-temporary-address. Its token (a secret) is in /etc/ask-my-model/tunnel-token, root-only,
+# read by systemd before the tunnel starts; the tunnel runs as its own throw-away account (DynamicUser), so neither
+# the bridge's account nor any other can read the token from the running process. Never on a command line.
+[Unit]
+Description=Ask My Model fixed address (Cloudflare named tunnel)
+After=network-online.target ask-my-model.service
+Wants=network-online.target
+ConditionPathExists=/etc/ask-my-model/tunnel-token
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=/etc/ask-my-model/tunnel-token
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate run
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# a route added in the Cloudflare dashboard can't reach past this server: not the cloud's
+# metadata service (169.254.169.254), not the private network the server is in (a cloud network, for example), not other private ranges.
+# (Ports on the server itself stay reachable by design of a tunnel: keep the Cloudflare account safe, with 2-step
+# sign-in, and only the one route to http://127.0.0.1:3220.)
+IPAddressDeny=169.254.0.0/16 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

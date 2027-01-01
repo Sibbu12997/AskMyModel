@@ -1,0 +1,200 @@
+{
+  "_readme": "Business words of sales, stock, orders, deliveries and collections. A glossary is used only for a report whose model has most of the names it mentions. For another report, copy the file, change the names after \"the measure\" and \"the column\", and keep the words people use.",
+  "context": "a van-sales / route-sales business (products sold from vans on routes)",
+  "terms": [
+    {
+      "term": "sales / revenue / net sales / turnover",
+      "means": "the measure Sales Amt (net of good returns and wastage)"
+    },
+    {
+      "term": "quantity sold / units / volume sold",
+      "means": "the measure Sales Volume"
+    },
+    {
+      "term": "returns / good returns / sellable returns",
+      "means": "the measure Good Return (a value). Use Good Return Volume only if the user says units, quantity or volume"
+    },
+    {
+      "term": "wastage / damage / damaged / expired / bad returns",
+      "means": "the measure Wastage Amount (a value). Use Wastage Volume only if the user says units, quantity or volume"
+    },
+    {
+      "term": "wastage % / wastage percentage / wastage rate / wastage as a share of sales / wastage share of sales / wastage to sales",
+      "means": "the measure Wastage % on Sales"
+    },
+    {
+      "term": "return rate / return % / return percentage / returns rate / good return rate / good return % / returns as a share of sales",
+      "means": "the measure Good Return % on Sales"
+    },
+    {
+      "term": "load / loading / stock loaded on van",
+      "means": "the measure Load Amt (a value). Use Load Vol only if the user says units, quantity or volume"
+    },
+    {
+      "term": "closing stock / van stock / stock on hand",
+      "means": "the measure Closing Stock Amt (a value). Use Closing stock Vol only if the user says units, quantity or volume"
+    },
+    {
+      "term": "opening stock / begin stock",
+      "means": "the measure Begin Stock Amt"
+    },
+    {
+      "term": "overdue / receivables overdue / pending collection",
+      "means": "the measure Overdue Collection"
+    },
+    {
+      "term": "strike rate / call strike / visit success",
+      "means": "the measure Call Strike"
+    },
+    {
+      "term": "salesman / sales rep / driver",
+      "means": "the column Salesman[Salesman Name]"
+    },
+    {
+      "term": "region / area",
+      "means": "the column Area[Area Name]; use Sub Area[Sub Area] for sub-areas"
+    },
+    {
+      "term": "product / SKU / item",
+      "means": "the column Items[Item Name]"
+    },
+    {
+      "term": "outlet / shop / customer",
+      "means": "the column Customer[Customer Name]"
+    },
+    {
+      "term": "orders / number of orders / order count / orders taken / presales orders",
+      "means": "the measure # of Order (orders that are not cancelled)"
+    },
+    {
+      "term": "order value / order amount / net order value / value of orders / booked value",
+      "means": "the measure OrderNetSalesValue (net of returns and promotions). Use SalesValue only if the user says gross order value"
+    },
+    {
+      "term": "gross order value",
+      "means": "the measure SalesValue"
+    },
+    {
+      "term": "order quantity / ordered quantity / ordered units / order volume",
+      "means": "the measure OrderNetSalesVolume"
+    },
+    {
+      "term": "cancelled orders / void orders",
+      "means": "the measure Cancelled Order. Use CancelledOrderNetSalesValue only if the user says value or amount"
+    },
+    {
+      "term": "ordered items / items ordered / order lines",
+      "means": "the measure # of Ordered Items"
+    },
+    {
+      "term": "deliveries / number of deliveries / delivered orders",
+      "means": "the measure # of Deliveries"
+    },
+    {
+      "term": "delivered items / items delivered",
+      "means": "the measure # of Delivered Items"
+    },
+    {
+      "term": "order delivery ratio / order to delivery ratio / order-to-delivery ratio / order-delivery ratio / delivery ratio / delivery rate / order fill rate / fill rate",
+      "means": "the measure Order-Delivery ratio"
+    },
+    {
+      "term": "items delivered ratio / item fill rate / item delivery rate",
+      "means": "the measure Items Delivered ratio"
+    },
+    {
+      "term": "outstanding / outstanding balance / outstanding amount / receivables / amount due / balance due / dues",
+      "means": "the measure FIN Outstanding (Invoice) (unpaid invoice balance, as of today)"
+    }
+  ],
+  "displayNames": {
+    "Sales Amt": "Sales",
+    "Sales Volume": "Units sold",
+    "Wastage Amount": "Wastage",
+    "Wastage Volume": "Wastage units",
+    "Good Return": "Good returns",
+    "Good Return Volume": "Good return units",
+    "Good Return % on Sales": "Good returns as % of sales",
+    "Wastage % on Sales": "Wastage as % of sales",
+    "Load Amt": "Van load",
+    "Load Vol": "Van load units",
+    "Load Add Amt": "Load added",
+    "Load Cut Amt": "Load removed",
+    "Closing Stock Amt": "Closing van stock",
+    "Closing stock Vol": "Closing van stock units",
+    "Begin Stock Amt": "Opening van stock",
+    "Overdue Collection": "Overdue collections",
+    "Call Strike": "Strike rate",
+    "No Sales Customers": "Customers with no sales",
+    "No Sales Items": "Items with no sales",
+    "Currect Month Sales Amt": "Current month sales",
+    "Last Month Sales Amt": "Last month sales",
+    "Current vs Last Month%": "Change vs last month",
+    "ND Sales vs LY %": "Sales vs last year",
+    "# of Order": "Orders",
+    "Cancelled Order": "Cancelled orders",
+    "OrderNetSalesValue": "Order value",
+    "SalesValue": "Gross order value",
+    "OrderNetSalesVolume": "Ordered units",
+    "CancelledOrderNetSalesValue": "Cancelled order value",
+    "# of Ordered Items": "Ordered items",
+    "# of Deliveries": "Deliveries",
+    "# of Delivered Items": "Delivered items",
+    "Order-Delivery ratio": "Order-delivery ratio",
+    "Items Delivered ratio": "Items delivered ratio",
+    "FIN Outstanding (Invoice)": "Outstanding"
+  },
+  "nouns": {
+    "item": "Items[Item Name]",
+    "product": "Items[Item Name]",
+    "sku": "Items[Item Name]",
+    "route": "Route[Route Name]",
+    "van": "Route[Route Name]",
+    "salesman": "Salesman[Salesman Name]",
+    "sales rep": "Salesman[Salesman Name]",
+    "rep": "Salesman[Salesman Name]",
+    "driver": "Salesman[Salesman Name]",
+    "customer": "Customer[Customer Name]",
+    "outlet": "Customer[Customer Name]",
+    "shop": "Customer[Customer Name]",
+    "store": "Customer[Customer Name]",
+    "ageing bucket": "bi_dw_analysis_bi_dw_invoiceheader[FIN Ageing Bucket]",
+    "aging bucket": "bi_dw_analysis_bi_dw_invoiceheader[FIN Ageing Bucket]",
+    "ageing": "bi_dw_analysis_bi_dw_invoiceheader[FIN Ageing Bucket]",
+    "aging": "bi_dw_analysis_bi_dw_invoiceheader[FIN Ageing Bucket]",
+    "age bucket": "bi_dw_analysis_bi_dw_invoiceheader[FIN Ageing Bucket]",
+    "invoice age": "bi_dw_analysis_bi_dw_invoiceheader[FIN Ageing Bucket]",
+    "area": "Area[Area Name]",
+    "region": "Area[Area Name]",
+    "sub area": "Sub Area[Sub Area]",
+    "category": "Category[Category]",
+    "major category": "Major Category[Major Category]",
+    "sub major category": "Sub Major Category[Sub Major Category]",
+    "item group": "Item Group[Items Group]"
+  },
+  "useHidden": {
+    "tables": [
+      "order",
+      "delivery",
+      "Or_*",
+      "Outstanding",
+      "Channel"
+    ],
+    "measures": [
+      "FIN Outstanding (Invoice)"
+    ]
+  },
+  "balances": {
+    "last": [
+      "Closing Stock Amt",
+      "Closing stock Vol",
+      "INV Closing Stock Qty"
+    ],
+    "first": [
+      "Begin Stock Amt",
+      "Opening Stock Amt",
+      "Opening Stock Vol",
+      "Opening Volume"
+    ]
+  }
+}

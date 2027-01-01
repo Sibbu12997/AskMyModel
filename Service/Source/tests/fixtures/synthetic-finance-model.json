@@ -1,0 +1,219 @@
+{
+ "_readme": "A made-up finance model for tests: no customer data, no real report.",
+ "Title": "Northwind Receivables (synthetic)",
+ "Tables": [
+  {
+   "[Name]": "Customers",
+   "[IsHidden]": false
+  },
+  {
+   "[Name]": "Regions",
+   "[IsHidden]": false
+  },
+  {
+   "[Name]": "Dates",
+   "[IsHidden]": false
+  },
+  {
+   "[Name]": "AR Balances",
+   "[IsHidden]": false
+  },
+  {
+   "[Name]": "Receipts",
+   "[IsHidden]": false
+  },
+  {
+   "[Name]": "Finance KPIs",
+   "[IsHidden]": false
+  },
+  {
+   "[Name]": "Report Helpers",
+   "[IsHidden]": true
+  }
+ ],
+ "Columns": [
+  {
+   "[Table]": "Customers",
+   "[Name]": "Customer Key",
+   "[DataType]": "Int64",
+   "[IsHidden]": true,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Customers",
+   "[Name]": "Customer Name",
+   "[DataType]": "String",
+   "[IsHidden]": false,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Customers",
+   "[Name]": "Customer Code",
+   "[DataType]": "Int64",
+   "[IsHidden]": false,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Customers",
+   "[Name]": "Region Key",
+   "[DataType]": "Int64",
+   "[IsHidden]": true,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Regions",
+   "[Name]": "Region Key",
+   "[DataType]": "Int64",
+   "[IsHidden]": true,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Regions",
+   "[Name]": "Region Name",
+   "[DataType]": "String",
+   "[IsHidden]": false,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Dates",
+   "[Name]": "Date",
+   "[DataType]": "DateTime",
+   "[IsHidden]": false,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Dates",
+   "[Name]": "Year",
+   "[DataType]": "String",
+   "[IsHidden]": false,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Dates",
+   "[Name]": "Month Year",
+   "[DataType]": "String",
+   "[IsHidden]": false,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "AR Balances",
+   "[Name]": "Customer Key",
+   "[DataType]": "Int64",
+   "[IsHidden]": true,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "AR Balances",
+   "[Name]": "Balance Due",
+   "[DataType]": "Decimal",
+   "[IsHidden]": false,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "AR Balances",
+   "[Name]": "Due Date",
+   "[DataType]": "DateTime",
+   "[IsHidden]": true,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Receipts",
+   "[Name]": "Customer Key",
+   "[DataType]": "Int64",
+   "[IsHidden]": true,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Receipts",
+   "[Name]": "Receipt Date",
+   "[DataType]": "DateTime",
+   "[IsHidden]": true,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Receipts",
+   "[Name]": "Receipt Amount",
+   "[DataType]": "Decimal",
+   "[IsHidden]": true,
+   "[Type]": "Data"
+  },
+  {
+   "[Table]": "Report Helpers",
+   "[Name]": "Label",
+   "[DataType]": "String",
+   "[IsHidden]": true,
+   "[Type]": "Data"
+  }
+ ],
+ "Measures": [
+  {
+   "[Table]": "Finance KPIs",
+   "[Name]": "Cash Received",
+   "[Expression]": "SUM(Receipts[Receipt Amount])",
+   "[IsHidden]": false,
+   "[FormatString]": "#,0.00"
+  },
+  {
+   "[Table]": "Finance KPIs",
+   "[Name]": "Overdue Balance",
+   "[Expression]": "CALCULATE(SUM('AR Balances'[Balance Due]), 'AR Balances'[Due Date] < TODAY())",
+   "[IsHidden]": false,
+   "[FormatString]": "#,0.00"
+  },
+  {
+   "[Table]": "Finance KPIs",
+   "[Name]": "A/R (Net) %",
+   "[Expression]": "DIVIDE([Overdue Balance], SUM('AR Balances'[Balance Due]))",
+   "[IsHidden]": false,
+   "[FormatString]": "0.0%"
+  },
+  {
+   "[Table]": "Finance KPIs",
+   "[Name]": "Collection Rate %",
+   "[Expression]": "DIVIDE([Cash Received], SUM('AR Balances'[Balance Due]))",
+   "[IsHidden]": true,
+   "[FormatString]": "0.0%"
+  },
+  {
+   "[Table]": "Finance KPIs",
+   "[Name]": "\u3164",
+   "[Expression]": "BLANK()",
+   "[IsHidden]": false,
+   "[FormatString]": "#,0.00"
+  }
+ ],
+ "Relationships": [
+  {
+   "[FromTable]": "AR Balances",
+   "[FromColumn]": "Customer Key",
+   "[ToTable]": "Customers",
+   "[ToColumn]": "Customer Key",
+   "[ToCardinality]": "One",
+   "[IsActive]": true
+  },
+  {
+   "[FromTable]": "Receipts",
+   "[FromColumn]": "Customer Key",
+   "[ToTable]": "Customers",
+   "[ToColumn]": "Customer Key",
+   "[ToCardinality]": "One",
+   "[IsActive]": true
+  },
+  {
+   "[FromTable]": "Customers",
+   "[FromColumn]": "Region Key",
+   "[ToTable]": "Regions",
+   "[ToColumn]": "Region Key",
+   "[ToCardinality]": "One",
+   "[IsActive]": true
+  },
+  {
+   "[FromTable]": "Receipts",
+   "[FromColumn]": "Receipt Date",
+   "[ToTable]": "Dates",
+   "[ToColumn]": "Date",
+   "[ToCardinality]": "One",
+   "[IsActive]": true
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "_about": "One real question, recorded with trace-question.js: the real code and the real local AI (qwen3:4b-instruct) on our PC, one of our own reports, a stand-in for Power BI.",
+ "date": "29 December 2026",
+ "question": "which customers still have to give us the most money",
+ "cleaned": "which to us most money",
+ "words_only": [
+  "Customers with Outstanding",
+  "SKUs per Invoice",
+  "Sales Target Gap (Ltr)"
+ ],
+ "figures": [
+  "SKUs per Invoice",
+  "Customers with Outstanding",
+  "Collection Amount",
+  "Collected Customers",
+  "Sales Target Gap (Ltr)",
+  "Cash Collection %",
+  "Overdue Amount",
+  "Cash Collection",
+  "Total Outstanding",
+  "Sales Value"
+ ],
+ "meaning_place": 8,
+ "meaning_text": "money shops still have to give us",
+ "meaning_near": 0.588,
+ "instructions_chars": 5283,
+ "rules": 12,
+ "message": "TASK: PLAN\nFIELDS FOR THIS QUESTION (found in the report's model for it; use ONLY these names, exactly as written)\nMeasures:\n- SKUs per Invoice: Average number of item lines per invoice: invoice lines / Invoice Count. [sales]\n- Customers with Outstanding: Customers with at least one invoice with a balance. [collection, a count]\n- Collection Amount (\"Collection\"): Cash and cheque collected at the invoice. [collection, an amount]\n- Collected Customers: Customers who paid by cash or cheque. [collection, a count]\n- Sales Target Gap (Ltr): Litres still to sell to reach the target for the selected dates (negative = target beaten); blank without a target and under a product or... [sales, units]\n- Cash Collection %: Share of the collection paid in cash. [collection, a %]\n- Overdue Amount (\"Overdue\"): Open balance of invoices past their due date (invoice date + maturity days). [collection, an amount]\n- Cash Collection: Collected in cash. [collection, an amount]\n- Total Outstanding (\"Outstanding\"): Open balance of all invoices in Fact_Ageing (Qlik 'Total Outstanding'). Not filtered by date: the table is the current open-invoice list. [collection, an amount]\n- Sales Value (\"Sales\"): Net sales = Gross Sales Value - good returns - wastage (expiry + damaged + QC), as in Qlik 'Sales Value'. Equals the invoice line total... [sales, an amount]\nColumns for breakdowns and filters:\n- Dim_Customer[customername] (customer)\n- Dim_Customer[Customer]\n- Dim_Customer[customergroup] (customergroup)\nTime columns: Dim_Calendar[Date], Dim_Calendar[Week Number], Dim_Calendar[Month Year], Dim_Calendar[Year Quarter], Dim_Calendar[Year]\nBUSINESS TERMS FOR THIS QUESTION (use these meanings)\n- outlet / shop / customer: column Dim_Customer[customername]\nQuestion: which customers still have to give us the most money",
+ "reply": "{\"intent\":\"data\",\"measures\":[\"Total Outstanding\"],\"groupBy\":[\"Dim_Customer[customername]\"],\"having\":[{\"measure\":\"Total Outstanding\",\"op\":\">\",\"value\":0}],\"sort\":{\"by\":\"Total Outstanding\",\"direction\":\"DESC\"},\"top\":10}",
+ "in": 1804,
+ "out": 53,
+ "read_s": 10.6,
+ "write_s": 10.3,
+ "wall_s": 20.9,
+ "total_s": 21.3,
+ "options": {
+  "num_ctx": 4096,
+  "num_predict": 260,
+  "temperature": 0
+ },
+ "dax": "EVALUATE SUMMARIZECOLUMNS('Dim_Customer'[customername], \"__m1\", [Total Outstanding]) ORDER BY [__m1] DESC, 'Dim_Customer'[customername] ASC",
+ "first_call": {
+  "load_s": 5.6,
+  "read_s": 41.1,
+  "in": 1637,
+  "out": 38
+ },
+ "memory_gb": {
+  "qwen3:4b-instruct": 3.9,
+  "nomic-embed-text": 0.39
+ },
+ "calls_s": [
+  8.6,
+  12.8,
+  15.0,
+  19.3,
+  20.9,
+  21.6,
+  25.8
+ ]
+}

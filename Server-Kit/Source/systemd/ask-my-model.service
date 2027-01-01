@@ -1,0 +1,37 @@
+# Ask My Model bridge (Service mode) on the Ask My Model Linux server. Installed by install.sh as
+# /etc/systemd/system/ask-my-model.service. Listens on 127.0.0.1 only; the tunnel (or Apache) is the way in.
+[Unit]
+Description=Ask My Model bridge (Power BI Service)
+After=network-online.target ollama.service
+Wants=network-online.target ollama.service
+
+[Service]
+Type=simple
+User=askmymodel
+Group=askmymodel
+WorkingDirectory=/data/ask-my-model/current
+# the kit's own Node.js (node-runtime.sh: the approved LTS line, side by side, "current" in use)
+ExecStart=/opt/ask-my-model/node/current/bin/node /data/ask-my-model/current/server.js
+# Pinned questions (per viewer) and any saved token live outside the release folder, so an update keeps them
+Environment=ASKMYMODEL_STORE_DIR=/data/ask-my-model/state
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+# hardening: the bridge writes only under /data/ask-my-model
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/data/ask-my-model
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+MemoryMax=3G
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,41 @@
+# The OWN WEB SERVER address (instead of a Cloudflare tunnel): Apache 2.4 on this server is the way in, with the
+# company's certificate (or a free Let's Encrypt one). The server's other sites are not touched: this is one more
+# site. The Server Panel prints these settings for any address: Change address... > Your own domain,
+# "Settings for your IT" > Show... (or at the server: sudo askmymodel-admin web-settings https://<name> apache).
+#   sudo a2enmod ssl proxy proxy_http headers
+#   sudo cp ask-my-model.conf.example /etc/apache2/sites-available/ask-my-model.conf   (edit the name and the paths)
+#   sudo a2ensite ask-my-model && sudo apachectl configtest && sudo systemctl reload apache2
+#   (a free certificate instead of the company's: sudo certbot --apache -d <name>)
+# Then switch to it from the Server Panel (Change address... > Your own domain): the panel checks the address reaches this
+# server and tells the bridge it sits behind a web server (ASKMYMODEL_SERVICE_TRUSTED_PROXY=forwarded) by itself.
+# If the DNS record is proxied by Cloudflare (orange cloud), use the Cloudflare tunnel instead: otherwise every
+# viewer appears as a Cloudflare address to the bridge's per-viewer limits.
+<VirtualHost *:80>
+    ServerName ai.example.com
+    Redirect permanent / https://ai.example.com/
+</VirtualHost>
+<IfModule mod_ssl.c>
+<VirtualHost *:443>
+    ServerName ai.example.com
+    SSLEngine on
+    SSLCertificateFile      /path/to/certificate.crt
+    SSLCertificateKeyFile   /path/to/private.key
+    SSLCertificateChainFile /path/to/ca-chain.crt
+    SSLProtocol             -all +TLSv1.2 +TLSv1.3
+    ProxyPreserveHost On
+    ProxyRequests Off
+    # some answers take 20 s or more while the AI plans them; the bridge gives up after 80 s
+    ProxyTimeout 130
+    LimitRequestBody 2097152
+    # never pass a CF-Connecting-IP a client typed
+    RequestHeader unset CF-Connecting-IP
+    # the bridge's admin pages never answer from outside (the bridge refuses them through a proxy too)
+    <LocationMatch "^/api/admin">
+        Require all denied
+    </LocationMatch>
+    ProxyPass        / http://127.0.0.1:3220/ retry=0
+    ProxyPassReverse / http://127.0.0.1:3220/
+    ErrorLog  ${APACHE_LOG_DIR}/ask-my-model-error.log
+    CustomLog ${APACHE_LOG_DIR}/ask-my-model-access.log combined
+</VirtualHost>
+</IfModule>

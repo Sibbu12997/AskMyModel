@@ -1,0 +1,135 @@
+{
+ "heldout": {
+  "date": "29 December 2026",
+  "runs": {
+   "v62-qwen2.5": {
+    "plain": {
+     "right": 28,
+     "n": 35,
+     "asked back": 2,
+     "wrong": 2,
+     "no answer": 3
+    },
+    "all": {
+     "right": 62,
+     "n": 100,
+     "asked back": 10,
+     "wrong": 15,
+     "no answer": 8,
+     "right figure, wrong split": 5
+    },
+    "described": {
+     "wrong": 11,
+     "n": 40,
+     "asked back": 7,
+     "right": 13,
+     "right figure, wrong split": 5,
+     "no answer": 4
+    },
+    "complex": {
+     "wrong": 2,
+     "n": 15,
+     "no answer": 1,
+     "right": 11,
+     "asked back": 1
+    },
+    "none": {
+     "right": 10,
+     "n": 10
+    },
+    "aiMedianS": 18,
+    "readByCode": 50
+   },
+   "v63-qwen2.5": {
+    "plain": {
+     "right": 28,
+     "n": 35,
+     "asked back": 2,
+     "wrong": 2,
+     "no answer": 3
+    },
+    "all": {
+     "right": 64,
+     "n": 100,
+     "asked back": 10,
+     "wrong": 16,
+     "no answer": 5,
+     "right figure, wrong split": 5
+    },
+    "described": {
+     "wrong": 12,
+     "n": 40,
+     "asked back": 7,
+     "right": 14,
+     "right figure, wrong split": 5,
+     "no answer": 2
+    },
+    "complex": {
+     "wrong": 2,
+     "n": 15,
+     "right": 12,
+     "asked back": 1
+    },
+    "none": {
+     "right": 10,
+     "n": 10
+    },
+    "aiMedianS": 18.3,
+    "readByCode": 50
+   },
+   "v63-qwen3": {
+    "plain": {
+     "right": 29,
+     "n": 35,
+     "asked back": 2,
+     "no answer": 3,
+     "wrong": 1
+    },
+    "all": {
+     "right": 66,
+     "n": 100,
+     "asked back": 11,
+     "no answer": 7,
+     "wrong": 14,
+     "right figure, wrong split": 2
+    },
+    "described": {
+     "wrong": 11,
+     "n": 40,
+     "right": 15,
+     "right figure, wrong split": 2,
+     "asked back": 8,
+     "no answer": 4
+    },
+    "complex": {
+     "wrong": 2,
+     "n": 15,
+     "right": 12,
+     "asked back": 1
+    },
+    "none": {
+     "right": 10,
+     "n": 10
+    },
+    "aiMedianS": 23.7,
+    "readByCode": 50
+   }
+  }
+ },
+ "signing": {
+  "ok": 73,
+  "n": 73
+ },
+ "drill": {
+  "ok": 27,
+  "n": 27,
+  "refused": 6,
+  "date": "31 December 2026"
+ },
+ "wincheck": {
+  "faults": 10
+ },
+ "rights": {
+  "ok": 5
+ }
+}

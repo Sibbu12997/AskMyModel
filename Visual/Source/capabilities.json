@@ -1,0 +1,1079 @@
+{
+    "dataRoles": [
+        {
+            "displayName": "This report",
+            "name": "reportLink",
+            "kind": "Measure",
+            "description": "Optional. Drop any measure from this report (for example Sales). When several reports are open at once, it makes sure answers come from this one."
+        },
+        {
+            "displayName": "Viewer name",
+            "name": "userName",
+            "kind": "Measure",
+            "description": "Optional. Drop a measure that returns the viewer's name or sign-in (for example USERPRINCIPALNAME()) to greet them by name."
+        }
+    ],
+    "dataViewMappings": [
+        {
+            "conditions": [
+                {
+                    "reportLink": {
+                        "max": 1
+                    },
+                    "userName": {
+                        "max": 1
+                    }
+                }
+            ],
+            "categorical": {
+                "values": {
+                    "select": [
+                        {
+                            "bind": {
+                                "to": "reportLink"
+                            }
+                        },
+                        {
+                            "bind": {
+                                "to": "userName"
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    ],
+    "objects": {
+        "connection": {
+            "displayName": "Report link",
+            "properties": {
+                "reportLink": {
+                    "displayName": "Report link",
+                    "description": "Required: this report's address from app.powerbi.com (https://app.powerbi.com/groups/…/reports/…). Each Ask My Model visual needs it; answers come only from this report's semantic model",
+                    "type": {
+                        "text": true
+                    }
+                }
+            }
+        },
+        "style": {
+            "displayName": "Style",
+            "properties": {
+                "fontFamily": {
+                    "displayName": "Font",
+                    "type": {
+                        "formatting": {
+                            "fontFamily": true
+                        }
+                    }
+                },
+                "accent": {
+                    "displayName": "Highlight color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "accentText": {
+                    "displayName": "Text on highlight",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "background": {
+                    "displayName": "Background",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "border": {
+                    "displayName": "Border",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "borderColor": {
+                    "displayName": "Border color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "radius": {
+                    "displayName": "Rounded corners",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "shadow": {
+                    "displayName": "Shadow",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "padding": {
+                    "displayName": "Padding",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "spacing": {
+                    "displayName": "Space between messages",
+                    "type": {
+                        "numeric": true
+                    }
+                }
+            }
+        },
+        "header": {
+            "displayName": "Header",
+            "properties": {
+                "show": {
+                    "displayName": "Header",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "title": {
+                    "displayName": "Title",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "titleFontFamily": {
+                    "displayName": "Font",
+                    "type": {
+                        "formatting": {
+                            "fontFamily": true
+                        }
+                    }
+                },
+                "titleFontSize": {
+                    "displayName": "Text size",
+                    "type": {
+                        "formatting": {
+                            "fontSize": true
+                        }
+                    }
+                },
+                "titleBold": {
+                    "displayName": "Bold",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "titleItalic": {
+                    "displayName": "Italic",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "titleColor": {
+                    "displayName": "Title color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "showSubtitle": {
+                    "displayName": "Subtitle",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "subtitle": {
+                    "displayName": "Text",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "subtitleSize": {
+                    "displayName": "Text size",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "subtitleColor": {
+                    "displayName": "Color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "background": {
+                    "displayName": "Background",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "showStatus": {
+                    "displayName": "Connection status",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "statusLabel": {
+                    "displayName": "Status when connected",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "showNewChat": {
+                    "displayName": "New chat button",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showStop": {
+                    "displayName": "Stop button",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showRetry": {
+                    "displayName": "Try again button",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showSummary": {
+                    "displayName": "\"What changed\" button",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showSaved": {
+                    "displayName": "Pinned and recent questions",
+                    "type": {
+                        "bool": true
+                    }
+                }
+            }
+        },
+        "answers": {
+            "displayName": "Answers",
+            "properties": {
+                "answerFontFamily": {
+                    "displayName": "Font",
+                    "type": {
+                        "formatting": {
+                            "fontFamily": true
+                        }
+                    }
+                },
+                "answerFontSize": {
+                    "displayName": "Text size",
+                    "type": {
+                        "formatting": {
+                            "fontSize": true
+                        }
+                    }
+                },
+                "answerBold": {
+                    "displayName": "Bold",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "textColor": {
+                    "displayName": "Text color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "background": {
+                    "displayName": "Bubble color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "mutedColor": {
+                    "displayName": "Secondary text",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "upColor": {
+                    "displayName": "Increase",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "downColor": {
+                    "displayName": "Decrease",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "alignValues": {
+                    "displayName": "Line up values in lists",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showExplain": {
+                    "displayName": "Explain button",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "explainLabel": {
+                    "displayName": "Button text",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "openExplain": {
+                    "displayName": "Always open",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showFollowUps": {
+                    "displayName": "Suggested next questions",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showCopy": {
+                    "displayName": "Copy button",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showEmail": {
+                    "displayName": "Email button",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showEdit": {
+                    "displayName": "Edit my question",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showTime": {
+                    "displayName": "Answer time",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "radius": {
+                    "displayName": "Rounded corners",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "width": {
+                    "displayName": "Width (%)",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "showUnderstood": {
+                    "displayName": "\"Understood as\" line",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showFeedback": {
+                    "displayName": "Helpful / not helpful buttons",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showPin": {
+                    "displayName": "Pin button",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "allowDrill": {
+                    "displayName": "Drill down on select",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "summaryStart": {
+                    "displayName": "Parts open at first",
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "key",
+                                "displayName": "Key figures and Worth a look"
+                            },
+                            {
+                                "value": "all",
+                                "displayName": "All parts"
+                            },
+                            {
+                                "value": "none",
+                                "displayName": "None (headline only)"
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        "charts": {
+            "displayName": "Charts",
+            "properties": {
+                "show": {
+                    "displayName": "Charts",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "startWith": {
+                    "displayName": "Show first",
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "chart",
+                                "displayName": "Chart"
+                            },
+                            {
+                                "value": "list",
+                                "displayName": "List"
+                            }
+                        ]
+                    }
+                },
+                "pies": {
+                    "displayName": "Use a donut for",
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "small",
+                                "displayName": "Shares and small breakdowns"
+                            },
+                            {
+                                "value": "shares",
+                                "displayName": "Only when a share is asked"
+                            },
+                            {
+                                "value": "never",
+                                "displayName": "Never (always bars)"
+                            }
+                        ]
+                    }
+                },
+                "maxBars": {
+                    "displayName": "Most bars",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "showValues": {
+                    "displayName": "Values next to bars",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "lineHeight": {
+                    "displayName": "Height",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "colorSource": {
+                    "displayName": "Colors",
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "theme",
+                                "displayName": "Report theme"
+                            },
+                            {
+                                "value": "custom",
+                                "displayName": "Custom"
+                            }
+                        ]
+                    }
+                },
+                "mainColor": {
+                    "displayName": "Bar and line color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "otherColor": {
+                    "displayName": "Other / comparison color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "kpiValue": {
+                    "displayName": "Number shows",
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "both",
+                                "displayName": "Short and exact (82.5M + 8,25,12,431)"
+                            },
+                            {
+                                "value": "short",
+                                "displayName": "Short only (82.5M)"
+                            },
+                            {
+                                "value": "full",
+                                "displayName": "Exact only (8,25,12,431)"
+                            }
+                        ]
+                    }
+                },
+                "kpiSize": {
+                    "displayName": "Big number size",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "allowArea": {
+                    "displayName": "Area charts",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "allowDonut": {
+                    "displayName": "Donut charts",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "allowGauge": {
+                    "displayName": "Gauges",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "allowColumn": {
+                    "displayName": "Stacked columns",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "allowRibbon": {
+                    "displayName": "Ribbon charts",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "allowGantt": {
+                    "displayName": "Timelines (Gantt)",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "allowTree": {
+                    "displayName": "Decomposition trees",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "allowWaterfall": {
+                    "displayName": "Waterfall charts",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "donutLabels": {
+                    "displayName": "Percent on slices",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "donutLegendValues": {
+                    "displayName": "Legend shows",
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "percent",
+                                "displayName": "Percent"
+                            },
+                            {
+                                "value": "value",
+                                "displayName": "Value"
+                            },
+                            {
+                                "value": "both",
+                                "displayName": "Value and percent"
+                            }
+                        ]
+                    }
+                },
+                "donutLegend": {
+                    "displayName": "Legend position",
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "right",
+                                "displayName": "Right"
+                            },
+                            {
+                                "value": "bottom",
+                                "displayName": "Bottom"
+                            }
+                        ]
+                    }
+                },
+                "donutInner": {
+                    "displayName": "Hole size (%)",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "gaugeColor": {
+                    "displayName": "Fill color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "targetColor": {
+                    "displayName": "Target marker color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "gaugeMinMax": {
+                    "displayName": "Start and end values",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "showPoints": {
+                    "displayName": "Dots on every point",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "areaOpacity": {
+                    "displayName": "Area fill opacity (%)",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "ribbonMax": {
+                    "displayName": "Most members",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "ganttRowHeight": {
+                    "displayName": "Row height",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "ganttProgress": {
+                    "displayName": "Show progress",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "treePercent": {
+                    "displayName": "Percent of parent",
+                    "type": {
+                        "bool": true
+                    }
+                }
+            }
+        },
+        "questions": {
+            "displayName": "Your questions",
+            "properties": {
+                "background": {
+                    "displayName": "Bubble color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "textColor": {
+                    "displayName": "Text color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "size": {
+                    "displayName": "Text size",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "bold": {
+                    "displayName": "Bold",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "radius": {
+                    "displayName": "Rounded corners",
+                    "type": {
+                        "numeric": true
+                    }
+                }
+            }
+        },
+        "suggestions": {
+            "displayName": "Suggested questions",
+            "properties": {
+                "show": {
+                    "displayName": "Suggested questions",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "list": {
+                    "displayName": "Questions (separate with |)",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "size": {
+                    "displayName": "Text size",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "background": {
+                    "displayName": "Background",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "textColor": {
+                    "displayName": "Text color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "borderColor": {
+                    "displayName": "Border color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "periods": {
+            "displayName": "Period buttons",
+            "properties": {
+                "show": {
+                    "displayName": "Period buttons",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "defaultPeriod": {
+                    "displayName": "Start with",
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "all",
+                                "displayName": "All data"
+                            },
+                            {
+                                "value": "month",
+                                "displayName": "Latest month"
+                            },
+                            {
+                                "value": "quarter",
+                                "displayName": "Latest quarter"
+                            },
+                            {
+                                "value": "year",
+                                "displayName": "Latest year"
+                            }
+                        ]
+                    }
+                },
+                "showCustom": {
+                    "displayName": "Custom dates button",
+                    "type": {
+                        "bool": true
+                    }
+                }
+            }
+        },
+        "inputBox": {
+            "displayName": "Question box",
+            "properties": {
+                "placeholder": {
+                    "displayName": "Hint text",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "size": {
+                    "displayName": "Text size",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "background": {
+                    "displayName": "Background",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "textColor": {
+                    "displayName": "Text color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "borderColor": {
+                    "displayName": "Border color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "radius": {
+                    "displayName": "Rounded corners",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "sendStyle": {
+                    "displayName": "Send button shows",
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "icon",
+                                "displayName": "Icon"
+                            },
+                            {
+                                "value": "text",
+                                "displayName": "Text"
+                            },
+                            {
+                                "value": "both",
+                                "displayName": "Icon and text"
+                            }
+                        ]
+                    }
+                },
+                "sendLabel": {
+                    "displayName": "Send button text",
+                    "type": {
+                        "text": true
+                    }
+                }
+            }
+        },
+        "footer": {
+            "displayName": "Footer",
+            "properties": {
+                "show": {
+                    "displayName": "Footer",
+                    "type": {
+                        "bool": true
+                    }
+                },
+                "text": {
+                    "displayName": "Text",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "size": {
+                    "displayName": "Text size",
+                    "type": {
+                        "numeric": true
+                    }
+                },
+                "textColor": {
+                    "displayName": "Color",
+                    "type": {
+                        "fill": {
+                            "solid": {
+                                "color": true
+                            }
+                        }
+                    }
+                },
+                "align": {
+                    "displayName": "Alignment",
+                    "type": {
+                        "enumeration": [
+                            {
+                                "value": "left",
+                                "displayName": "Left"
+                            },
+                            {
+                                "value": "center",
+                                "displayName": "Center"
+                            },
+                            {
+                                "value": "right",
+                                "displayName": "Right"
+                            }
+                        ]
+                    }
+                },
+                "showStatusLine": {
+                    "displayName": "Status line above the box",
+                    "type": {
+                        "bool": true
+                    }
+                }
+            }
+        },
+        "wording": {
+            "displayName": "Wording",
+            "properties": {
+                "welcome": {
+                    "displayName": "Welcome message",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "newChat": {
+                    "displayName": "New chat button",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "stop": {
+                    "displayName": "Stop button",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "retry": {
+                    "displayName": "Try again button",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "working": {
+                    "displayName": "While working",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "summaryLabel": {
+                    "displayName": "\"What changed\" button",
+                    "type": {
+                        "text": true
+                    }
+                },
+                "understoodLabel": {
+                    "displayName": "\"Understood as\" label",
+                    "type": {
+                        "text": true
+                    }
+                }
+            }
+        }
+    },
+    "suppressDefaultTitle": true,
+    "privileges": [
+        {
+            "name": "WebAccess",
+            "essential": true,
+            "parameters": [
+                "https://askmymodel-public-url.invalid"
+            ]
+        },
+        {
+            "name": "LocalStorage",
+            "essential": false
+        }
+    ],
+    "supportsKeyboardFocus": true,
+    "supportsEmptyDataView": true,
+    "supportsLandingPage": true
+}

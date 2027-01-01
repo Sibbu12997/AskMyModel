@@ -1,0 +1,1376 @@
+#!/usr/bin/env bash
+# Ask My Model - the server actions the Windows Server Panel may run . Installed as /usr/local/sbin/askmymodel-admin
+# (root-owned) by install.sh / update.sh. Only these fixed actions exist; nothing else can be run through it.
+#
+#   sudo askmymodel-admin <action> [arguments]          (on the server)
+#   ssh askadmin@<server> <action> [arguments]         (from the Server Panel: its key may run only this, see
+#                                                      panel-access.sh; it comes in as "askmymodel-admin --ssh")
+#
+# Actions
+#   status                       services, release, versions, memory, disk, the AI model, the quick-tunnel address
+#   tunnel-address               the quick tunnel's current https://...trycloudflare.com address
+#   use-tunnel-address           put that address in .env (ASKMYMODEL_PUBLIC_URL) and restart the bridge
+#   set-public-url <https://...> put this address in .env and restart the bridge (a fixed domain later)
+#   restart bridge|ollama|tunnel
+#   logs bridge|ollama|tunnel [lines]     the last lines of that service's log (at most 1000)
+#   admin-key                    the bridge's admin access key (for the panel's own requests; shown only here)
+#   models                       the AI models on this server against the model library (the approved
+#                                models, each at its tested version): in use, for search, previous, approved,
+#                                another version, not approved; and the approved ones not downloaded
+#   set-model <name>             switch the bridge to an APPROVED model at its tested version (only those), and
+#                                restart it; the model in use before is kept as the one to switch back to, and comes
+#                                back by itself if the bridge doesn't answer after the switch
+#   receive-definition           one report's model knowledge (tables, columns, figures with their formulas,
+#                                relationships) read as an admin on the Server Panel's PC, from standard input; kept by
+#                                the bridge's own account in /data/ask-my-model/models/<dataset id>. Never a sign-in or data.
+#   ai-settings wait 45|75|120   the longest the AI may think about one question, in seconds; or
+#   ai-settings together 1|2|3|4|6|8   questions the AI engine works on side by side (its own setting file, kept by
+#                                updates); ai-settings queue 2|4|6|8|10|12|16|20   AI questions taken at once
+#   ai-settings ready 60m|4h|24h|always   how long the model stays loaded after the last question. Only these values;
+#                                the AI service restarts and the setting before comes back if it does not answer.
+#   remove-model <name> [previous-ok]   delete a model from Ollama, never the one in use or the search model;
+#                                the one to switch back to only with "previous-ok"
+#   upgrade-ollama               install the AI engine (Ollama) at the version the model library was tested with
+#                                (the newest when the library names none); keeps the models and settings, restarts it
+#   receive-kit <sha256>         read a new server kit (.tar.gz) from standard input, check it, unpack it
+#   receive-sig <sha256>         read that kit's signature (.sig, made on the build PC) from standard input
+#   update <sha256>              install the kit received with that checksum, only when its signature is valid for
+#                                the kit-signing key this server trusts (panel-access.sh --kit-key); update.sh
+#                                backs up, switches, and goes back by itself if the new release doesn't answer
+#   trust-kit-key                read the panel's approval key (an ssh-ed25519 public key) from standard
+#                                input and trust it for updates, ONLY while this server trusts none: once a key is
+#                                trusted the panel cannot replace it (panel-access.sh --kit-key does, at the server)
+#   set-fixed-address <https://...>   remember the FIXED address and read its Cloudflare tunnel token from
+#                                standard input (kept root-only in /etc/ask-my-model, never shown); nothing switches yet
+#   use-fixed-address            switch to the fixed address: start the named tunnel, check the address reaches this
+#                                bridge, then use it and stop the temporary tunnel (nothing changes if a check fails)
+#   use-temporary-address        switch to a temporary trycloudflare.com address: start the quick tunnel, use its
+#                                address, stop the named tunnel (its settings are kept, to switch back)
+#   use-web-address <https://...> [local-check]   switch to an address on the company's OWN web server
+#                                (any DNS, e.g. GoDaddy, and the company's certificate): check it reaches this bridge,
+#                                then use it, tell the bridge it sits behind a web server and stop the tunnels.
+#                                "local-check": the web server on this server serves the address correctly but this
+#                                server can't reach its own public address (some networks): switch anyway
+#   web-settings <https://...> [apache|nginx]     the web server site settings for that address (for IT)
+#   rollback                     go back to the previous release
+#   backup                       back up settings, model definitions and saved state now
+#   ai-engine local|api          which AI plans the questions: "local" (the AI on this server, the default) or
+#                                "api" (a cloud AI by its API key). "api" is switched on only after a test call with the
+#                                provider, model and key set below works; the bridge restarts, and the setting before
+#                                comes back if it doesn't answer. A cloud call that fails is planned by the local AI.
+#   ai-provider groq|gemini|grok|openai-compatible <model> [https://address]   the cloud AI to use and its model
+#                                (the provider's own documented address unless one is given; openai-compatible needs one)
+#   ai-key set|clear             "set": read the cloud AI's API key from standard input (one line; never an
+#                                argument, never shown, never written to the action log); "clear": remove it (the local
+#                                AI plans again)
+#   ai-test                      one tiny call to the cloud AI with the settings above: works, or why not
+#   ai-profiles                  the saved cloud AIs: id, name, AI, model, address, key ID (never the key), in use
+#   ai-profile-add               save a cloud AI; on standard input, one per line: name, AI (groq|gemini|grok|
+#                                openai-compatible), model, https address (or an empty line), API key
+#   ai-profile-edit <id>         change one, the same lines (an empty key line keeps its key, unless the AI or
+#                                address changes); the one in use is tried first and applied only if it works
+#   ai-profile-delete <id>       delete one (the one in use: the local AI plans again)
+#   ai-profile-use <id>          use this one: tried first, used only if it works (one in use at a time)
+#   upgrade-node                 the newest release of the approved Node.js LTS line (kit/node-version), checked
+#                                against nodejs.org's checksums, side by side; the AI service restarts on it and the
+#                                Node.js before comes back by itself if it doesn't answer
+#   visual-mode stamped|address  which visual this server's reports use: "stamped" (Ask My Model (Service):
+#                                Prepare visual builds the address into it) or "address" (Ask My Model 1.25: the
+#                                address is typed in its Format > Connection > Server address). Both keep working
+#                                either way; it decides what the Server Panel and these messages tell you to do.
+#
+# Every action is written to /var/log/ask-my-model/admin-actions.log (who, what, when, how it ended).
+# ASKMYMODEL_ADMIN_DRYRUN=1 prints what would be done instead (for tests).
+set -uo pipefail
+# one fixed language: a locale passed in by the SSH client can't change what the patterns
+# below ([a-z], [A-Za-z0-9]) accept
+export LC_ALL=C
+BASE=${ASKMYMODEL_BASE:-/data/ask-my-model}
+ENVF=$BASE/config/.env
+DRY=${ASKMYMODEL_ADMIN_DRYRUN:-}
+SELF=/usr/local/sbin/askmymodel-admin
+MODEL_RE='^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(:[A-Za-z0-9][A-Za-z0-9._-]{0,63})?$'
+URL_RE='^https://[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?)+(:[0-9]{2,5})?/?$'
+SHA_RE='^[0-9a-f]{64}$'
+# the service's own Node.js by its full path: "node" by name may be another application's
+NODE=/opt/ask-my-model/node/current/bin/node; [ -x "$NODE" ] || NODE=node
+ACTIONS=" status models remove-model ai-settings ai-engine ai-provider ai-key ai-test upgrade-node ai-profiles ai-profile-add ai-profile-edit ai-profile-delete ai-profile-use receive-definition tunnel-address use-tunnel-address set-public-url restart logs admin-key set-model upgrade-ollama receive-kit receive-sig update rollback backup trust-kit-key set-fixed-address use-fixed-address use-temporary-address use-web-address web-settings view-key access-list access-add access-remove access-rebuild visual-mode help "
+# what a VIEWER may run (people who only watch: health, performance, logs, users). Everything else is an
+# admin's. Enforced here, on the server, whatever the panel shows.
+VIEWER_ACTIONS=" status models logs tunnel-address view-key ai-profiles help "
+# the fixed address: the address and the named tunnel's token, root-only (the token is a secret)
+if [ -n "$DRY" ]; then FIXEDF=$BASE/config/fixed-address; TOKENF=$BASE/config/tunnel-token; else FIXEDF=/etc/ask-my-model/fixed-address; TOKENF=/etc/ask-my-model/tunnel-token; fi
+NAMED=ask-my-model-namedtunnel; QUICK=ask-my-model-quicktunnel
+# which visual the reports use (visual-mode); none set = stamped (as before 2.2.42)
+VISUALF=$BASE/config/visual-mode
+visual_mode() { local v; v=$(head -1 "$VISUALF" 2>/dev/null | tr -d '\r '); case "$v" in address) echo address ;; *) echo stamped ;; esac; }
+# what to do after the public address changed, for the visual in use
+next_visual() { if [ "$(visual_mode)" = address ]; then echo "type it in each report's Ask My Model visual: Format > Connection > Server address"; else echo "prepare the visual (Prepare visual) and import it into the reports"; fi; }
+# the address on the company's own web server, when that one is in use (written by use-web-address only,
+# removed by a switch to a tunnel). Later address kinds (an automatic certificate, another system) use this mode too.
+if [ -n "$DRY" ]; then WEBF=$BASE/config/web-address; else WEBF=/etc/ask-my-model/web-address; fi
+# (the length is checked apart: a regex repeat count over 255 is not allowed on Linux and never matches)
+TOKEN_RE='^[A-Za-z0-9+/=_-]+$'
+# which address is in use: "fixed" (OUR named tunnel runs), "temporary" (the quick tunnel runs), "web" (the
+# company's own web server, no tunnel) or "none". (A cloudflared service installed by hand is not ours: it is reported
+# apart, "legacy_tunnel", and stopped by a switch.)
+tunnel_mode() { if systemctl is-active -q "$NAMED" 2>/dev/null; then echo fixed; elif systemctl is-active -q "$QUICK" 2>/dev/null; then echo temporary; elif [ -s "$WEBF" ]; then echo web; else echo none; fi; }
+# the web server running on this server, if any (the one in front of the bridge in "web" mode)
+web_server() { local w; for w in apache2 httpd nginx caddy; do systemctl is-active -q "$w" 2>/dev/null && { echo "$w"; return; }; done; echo none; }
+legacy_tunnel() { if systemctl is-active -q cloudflared 2>/dev/null; then echo running; elif systemctl cat cloudflared >/dev/null 2>&1; then echo installed; else echo none; fi; }
+# the named tunnel of THIS run connected to Cloudflare (up to 40 s)
+named_connected() {
+  local i id
+  for i in $(seq 1 40); do
+    id=$(systemctl show -p InvocationID --value "$NAMED" 2>/dev/null)
+    [ -n "$id" ] && journalctl "_SYSTEMD_INVOCATION_ID=$id" --no-pager -o cat 2>/dev/null | grep -q 'Registered tunnel connection' && return 0
+    sleep 1
+  done; return 1
+}
+# the address reaches THIS bridge from outside (through Cloudflare), up to about 60 s. ("ok" from
+# /ping proved nothing, any Ask My Model bridge says it.) Root writes a one-time secret only this server's bridge can
+# read; the bridge answers its SHA-256 at /ping?check=1 while the file exists; another server can't know it.
+reaches_bridge() {   # reaches_bridge URL [local [tries]]
+  local f=$BASE/config/tunnel-check r want h i hp hostname hport tries=${3:-12}
+  # "local": the web server ON THIS SERVER is asked for the address (its name and certificate are checked as a
+  # browser would), without going out to the internet: some networks can't reach their own public address from inside
+  local -a via=()
+  if [ "${2:-}" = local ]; then
+    hp=${1#https://}; hp=${hp%%/*}; hostname=${hp%%:*}; hport=443; [ "$hp" = "$hostname" ] || hport=${hp##*:}
+    via=(--resolve "$hostname:$hport:127.0.0.1")
+  fi
+  r=$(head -c 32 /dev/urandom | sha256sum | cut -d' ' -f1)
+  ( umask 027; printf '%s\n' "$r" > "$f" ) && chown root:askmymodel "$f" && chmod 640 "$f" || return 1
+  want=$(printf '%s' "$r" | sha256sum | cut -d' ' -f1)
+  for i in $(seq 1 "$tries"); do
+    h=$(curl -fsS --max-time 8 "${via[@]}" "$1/ping?check=1" 2>/dev/null | head -c 2000 | grep -o '"check":"[0-9a-f]\{64\}"' | cut -d'"' -f4)
+    [ "$h" = "$want" ] && { rm -f "$f"; return 0; }
+    sleep 4
+  done
+  rm -f "$f"; return 1
+}
+# saving a fixed address needs an admin's approval: a token of ANOTHER Cloudflare account
+# would let that account's dashboard route to anything on this server. The panel signs "askmymodel-fixed-address",
+# the address and the SHA-256 of the token with the approval key (ssh-keygen -Y, namespace askmymodel-kit); the
+# signature follows the token on standard input. The server checks it with the key it trusts.
+approved_address() {   # approved_address URL TOKEN INPUT
+  local w ok=1
+  w=$(mktemp -d) || return 1
+  printf '%s\n' "$3" | sed -n '/^-----BEGIN SSH SIGNATURE-----$/,/^-----END SSH SIGNATURE-----$/p' > "$w/sig"
+  printf 'askmymodel-fixed-address\n%s\n%s\n' "$1" "$(printf '%s' "$2" | sha256sum | cut -d' ' -f1)" > "$w/msg"
+  [ -s "$w/sig" ] && ssh-keygen -Y verify -f "$SIGNERS" -I askmymodel-kit -n askmymodel-kit -s "$w/sig" < "$w/msg" >/dev/null 2>&1 && ok=0
+  rm -rf "$w"; return $ok
+}
+# the trusted approval key and the action log live where only root can write: before, they
+# were in folders of the bridge's own account (folders.sh). The test override applies to dry runs only.
+if [ -n "$DRY" ]; then SIGNERS=${ASKMYMODEL_SIGNERS:-$BASE/config/kit-signers}; ADMINLOG=/dev/null; else SIGNERS=/etc/ask-my-model/kit-signers; ADMINLOG=/var/log/ask-my-model/admin-actions.log; fi
+KEY_RE='^ssh-ed25519 [A-Za-z0-9+/=]{60,}( [A-Za-z0-9._@-]{0,64})?$'
+# the fingerprint (SHA256:...) of the approval key this server trusts; nothing when it trusts none
+kit_key_fp() {
+  [ -s "$SIGNERS" ] || return 0
+  local n; n=$(grep -c . "$SIGNERS")
+  awk 'NR==1{print $3" "$4}' "$SIGNERS" | ssh-keygen -lf - 2>/dev/null | awk '{printf "%s", $2}'
+  [ "$n" -gt 1 ] && printf ' (and %s more)' "$((n - 1))"; echo
+}
+
+die() { echo "ERROR: $*" >&2; note "failed: $*"; exit 1; }
+run() { if [ -n "$DRY" ]; then echo "would run: $*"; else "$@"; fi; }
+# (a value with a line break or a control character could forge lines in root's log)
+note() { [ -n "$DRY" ] && return 0; if [ "$(stat -c %s "$ADMINLOG" 2>/dev/null || echo 0)" -gt 5242880 ]; then mv -f "$ADMINLOG" "$ADMINLOG.1" 2>/dev/null; fi; install -d -o root -g root -m 750 "$(dirname "$ADMINLOG")" 2>/dev/null; printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${WHO:-${SUDO_USER:-$(id -un)}}" "${ACTION:-?}" "$(printf '%s' "$*" | tr -cd '[:print:]' | cut -c1-300)" >> "$ADMINLOG" 2>/dev/null || true; }
+port() { local p; p=$(sed -n 's/^ASKMYMODEL_PORT=\([0-9]*\).*/\1/p' "$ENVF" 2>/dev/null | tail -1); echo "${p:-3220}"; }
+# ("tunnel" is the one in use: the fixed address's named tunnel, or else the temporary quick tunnel)
+unit() { case "$1" in bridge) echo ask-my-model ;; ollama) echo ollama ;; tunnel) [ "$(tunnel_mode)" = web ] && die "this server uses its own web address (no tunnel): restart the web server ($(web_server)) instead if needed"; if [ "$(tunnel_mode)" = fixed ] && systemctl cat "$NAMED" >/dev/null 2>&1; then echo "$NAMED"; else echo "$QUICK"; fi ;; *) die "unknown service \"$1\" (bridge, ollama or tunnel)" ;; esac; }
+# the address of the tunnel running NOW: only its current run's log (an old run's address is dead), and never
+# api.trycloudflare.com (Cloudflare's own service, named in its error lines when a tunnel is refused)
+pick_tunnel_url() { grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | grep -v '^https://api\.trycloudflare\.com$' | tail -1; }
+tunnel_url() {
+  if [ -n "$DRY" ] && [ -n "${ASKMYMODEL_ADMIN_TUNNEL_LOG:-}" ]; then pick_tunnel_url < "$ASKMYMODEL_ADMIN_TUNNEL_LOG"; return; fi
+  systemctl is-active -q ask-my-model-quicktunnel 2>/dev/null || return 0
+  local id; id=$(systemctl show -p InvocationID --value ask-my-model-quicktunnel 2>/dev/null)
+  [ -n "$id" ] || return 0
+  journalctl "_SYSTEMD_INVOCATION_ID=$id" --no-pager -o cat 2>/dev/null | pick_tunnel_url
+}
+not_cloudflare_api() { case "$1" in https://api.trycloudflare.com*) die "that is Cloudflare's own service address, not a tunnel: $1" ;; esac; }
+set_env() {   # set_env KEY VALUE: the last active line wins; one line kept
+  local k=$1 v=$2
+  [ -n "$DRY" ] && { echo "would set $k in $ENVF"; [ -n "${ASKMYMODEL_ADMIN_DRYWRITE:-}" ] || return 0; }
+  [ -f "$ENVF" ] || die "$ENVF not found"
+  local tmp; tmp=$(mktemp "$BASE/config/.env.XXXXXX") || die "cannot write next to $ENVF"
+  # every line the bridge would read for this setting ("export K=", " K = "), not only "K=": the old
+  # value never stays behind (a removed key really is removed)
+  # a copy that could not be written whole (a full disk) never takes the settings' place
+  local rc=0; grep -v -E "^[[:space:]]*(export[[:space:]]+)?${k}[[:space:]]*=" "$ENVF" > "$tmp" || rc=$?
+  { [ "$rc" -le 1 ] && printf '%s=%s\n' "$k" "$v" >> "$tmp"; } || { rm -f "$tmp"; die "the setting could not be written (is the disk full?): nothing was changed"; }
+  chown askmymodel:askmymodel "$tmp" 2>/dev/null || [ -n "$DRY" ]; chmod 600 "$tmp"; mv -f "$tmp" "$ENVF"
+}
+alive() { for i in $(seq 1 30); do curl -fsS --max-time 3 "http://127.0.0.1:$(port)/ping" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
+# the cloud AI's settings: shown only when they are one of the allowed shapes (a hand-edited .env can't make
+# the status say anything else); the key is never shown, only whether one is set
+AI_PROVIDERS=" groq gemini grok openai-compatible "
+AI_MODEL_RE='^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$'
+AI_KEY_RE='^[A-Za-z0-9._~+/=:-]+$'   # (and 8 to 300 long: bash counts a repeat only up to 255)
+ai_value() {   # ai_value KEY DEFAULT
+  local v; v=$(env_value "$1") || v=""; [ -n "$v" ] || v=$2
+  case "$1" in
+    ASKMYMODEL_AI_ENGINE) case "$v" in local|api) ;; *) v=local ;; esac ;;
+    ASKMYMODEL_AI_PROVIDER) case "$AI_PROVIDERS" in *" $v "*) ;; *) v=groq ;; esac ;;
+    ASKMYMODEL_AI_MODEL) [[ "$v" =~ $AI_MODEL_RE ]] || v="" ;;
+    ASKMYMODEL_AI_BASE_URL) [[ "$v" =~ $AI_URL_RE ]] || v="" ;;
+  esac
+  printf '%s' "$v"
+}
+# an https address with an optional path (the provider's API root), no user name, query or fragment
+AI_URL_RE='^https://[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?)+(:[0-9]{2,5})?(/[A-Za-z0-9._-]+)*/?$'
+# what changed and who changed it: the key's ID (the first 8 characters of its SHA-256: says which key, and that
+# it changed, without showing it), the switches, the provider; newest last, at most 20 lines, root writes, all may read
+AICHANGES=$BASE/config/ai-changes
+key_id() { [ -n "${1:-}" ] && printf '%s' "$1" | sha256sum | cut -c1-8; }
+ai_change() {   # ai_change WHAT DETAIL (never the key itself: only its ID)
+  local line; line=$(printf '%s\t%s\t%s\t%s' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(printf '%s' "${WHO:-console}" | tr -cd 'A-Za-z0-9._@-' | cut -c1-40)" "$1" "$(printf '%s' "$2" | tr -cd 'A-Za-z0-9._:/@ ()-' | cut -c1-120)")
+  { tail -n 19 "$AICHANGES" 2>/dev/null; printf '%s\n' "$line"; } > "$AICHANGES.new" && chmod 644 "$AICHANGES.new" && mv -f "$AICHANGES.new" "$AICHANGES"
+}
+# which provider and host a key belongs to: "<provider>|<host or default>". A key is never sent to
+# another one: changing the provider or the host removes the saved key (the bridge also refuses a mismatch).
+ai_target() {   # ai_target PROVIDER ADDRESS
+  local h=""; [ -n "${2:-}" ] && { h=${2#https://}; h=${h%%/*}; h=${h%:443}; h=$(printf '%s' "$h" | tr 'A-Z' 'a-z'); }
+  # the provider's own documented host is its default (typing Groq's own address keeps the saved key)
+  case "$1|$h" in "groq|api.groq.com"|"gemini|generativelanguage.googleapis.com"|"grok|api.grok.com") h="" ;; esac
+  printf '%s|%s' "$1" "${h:-default}"
+}
+# one change to the AI settings at a time on this server (two admins, or a change and a removal)
+SET_LOCKED=""
+ai_lock() {
+  [ -n "$SET_LOCKED" ] && return 0   # (held already by this action; opening it again would let it go)
+  if ! command -v flock >/dev/null 2>&1; then [ -n "$DRY" ] && return 0; die "flock is missing on this server"; fi
+  exec 9>"$BASE/config/.env.lock" || die "cannot lock the settings"
+  flock -w 120 9 || die "another change to this server's settings is running: try again in a minute"
+  SET_LOCKED=1
+}
+# one update, go back or engine upgrade at a time (update.sh takes the same lock when it is run by hand)
+op_lock() {
+  [ -n "$DRY" ] && return 0
+  command -v flock >/dev/null 2>&1 || die "flock is missing on this server"
+  exec 8>/run/ask-my-model-update.lock || die "cannot lock the update"
+  flock -n 8 || die "another update, go back or upgrade is running on this server: wait until it has finished"
+  export ASKMYMODEL_LOCKED=1
+}
+# the test call, as the bridge's own account with the bridge's own settings -> one JSON line; 0 = works
+# ai_test [NAME=VALUE ...]: settings to try INSTEAD of the saved ones, for this test only: passed in the
+# test's environment (never an argument, never written), so nothing is saved until the test has worked
+ai_test() {
+  # (tests only, in a dry run: ASKMYMODEL_AI_TEST_RC=3 makes the test call fail, so the refusal paths are checked too)
+  if [ -n "$DRY" ]; then echo "would run: ai-test.js"; if [ "${ASKMYMODEL_AI_TEST_RC:-0}" = 0 ]; then echo '{"ok":true,"dry":true}'; return 0; fi; echo '{"ok":false,"why":"api_unauthorized","dry":true}'; return 3; fi
+  [ -f "$BASE/current/scripts/ai-test.js" ] || { echo '{"ok":false,"why":"this server release has no cloud AI: install the server update first"}'; return 3; }
+  (
+    names=""; for kv in "$@"; do export "${kv?}"; names="${names:+$names,}${kv%%=*}"; done
+    if [ -n "$names" ]; then runuser -u askmymodel -w "$names" -- timeout 30 "$NODE" "$BASE/current/scripts/ai-test.js" 2>/dev/null | head -c 2000
+    else runuser -u askmymodel -- timeout 30 "$NODE" "$BASE/current/scripts/ai-test.js" 2>/dev/null | head -c 2000; fi
+    exit "${PIPESTATUS[0]}"
+  )
+}
+
+# ---- saved cloud AIs: one line each, root-only (/etc/ask-my-model, like the tunnel token): id, name (base64),
+# AI, model, address ("-" for the AI's own), key, when, who. The AI service sees only the key of the one in use (.env);
+# which one that is: ASKMYMODEL_AI_PROFILE in .env (with ASKMYMODEL_AI_ENGINE=api).
+if [ -n "$DRY" ]; then PROFF=$BASE/config/ai-profiles; else PROFF=/etc/ask-my-model/ai-profiles; fi
+PROF_RE=$'^p[0-9a-f]{6}\t[A-Za-z0-9+/=]{4,80}\t(groq|gemini|grok|openai-compatible)\t[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}\t(-|https://[^\t ]{4,200})\t[A-Za-z0-9._~+/=:-]{8,300}\t[0-9T:Z-]{20}\t[A-Za-z0-9._@-]{1,40}$'
+PNAME_RE='^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,39}$'
+prof_who() { local w; w=$(printf '%s' "${WHO:-console}" | tr -cd 'A-Za-z0-9._@-' | cut -c1-40); printf '%s' "${w:-console}"; }
+prof_lines() { [ -f "$PROFF" ] && [ ! -L "$PROFF" ] && grep -E "$PROF_RE" "$PROFF" 2>/dev/null || true; }
+prof_get() { prof_lines | awk -F'\t' -v id="$1" '$1 == id' | head -1; }
+prof_write() {   # the whole list on standard input -> the file (root-only), in one rename
+  local dir; dir=$(dirname "$PROFF")
+  if [ -z "$DRY" ]; then install -d -o root -g root -m 700 "$dir"; fi
+  local tmp; tmp=$(mktemp "$dir/.ai-profiles.XXXXXX") || die "cannot write the saved cloud AIs"
+  chmod 600 "$tmp"; cat > "$tmp" || { rm -f "$tmp"; die "the saved cloud AIs could not be written (is the disk full?): nothing was changed"; }
+  mv -f "$tmp" "$PROFF"
+}
+# the one in use: only while the cloud AI plans AND the AI service's settings are exactly that entry's (a change made
+# another way, e.g. ai-key on the console, shows no entry in use rather than a wrong one)
+in_use_profile() {
+  local id line p m a k
+  [ "$(ai_value ASKMYMODEL_AI_ENGINE local)" = api ] || return 0
+  id=$(env_value ASKMYMODEL_AI_PROFILE) || return 0
+  [[ "$id" =~ ^p[0-9a-f]{6}$ ]] || return 0
+  line=$(prof_get "$id"); [ -n "$line" ] || return 0
+  IFS=$'\t' read -r _ _ p m a k _ _ <<< "$line"; [ "$a" = - ] && a=""
+  if [ "$p" = "$(ai_value ASKMYMODEL_AI_PROVIDER groq)" ] && [ "$m" = "$(ai_value ASKMYMODEL_AI_MODEL '')" ] && [ "$a" = "$(ai_value ASKMYMODEL_AI_BASE_URL '')" ] && [ "$k" = "$(env_value ASKMYMODEL_AI_API_KEY || true)" ]; then echo "$id"; fi
+  k=""; return 0
+}
+name_taken() {   # name_taken NAME [EXCEPT_ID]: 0 if another saved cloud AI has this name
+  local id n
+  while IFS=$'\t' read -r id n _; do
+    [ "$id" = "${2:-}" ] && continue
+    [ "$(printf '%s' "$n" | base64 -d 2>/dev/null)" = "$1" ] && return 0
+  done < <(prof_lines)
+  return 1
+}
+# a key saved before 2.2.48 (only in .env): kept as the first saved cloud AI, "Saved before" (in use if it is)
+prof_migrate() {
+  [ -f "$PROFF" ] && return 0
+  local k; k=$(env_value ASKMYMODEL_AI_API_KEY) || k=""
+  [[ "$k" =~ $AI_KEY_RE ]] || return 0
+  local p m a id; p=$(ai_value ASKMYMODEL_AI_PROVIDER groq); m=$(ai_value ASKMYMODEL_AI_MODEL ''); a=$(ai_value ASKMYMODEL_AI_BASE_URL '')
+  [ -n "$m" ] || return 0
+  id=p$(head -c 3 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$(printf 'Saved before' | base64 -w0)" "$p" "$m" "${a:--}" "$k" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(prof_who)" | prof_write || exit 1
+  [ "$(ai_value ASKMYMODEL_AI_ENGINE local)" = api ] && set_env ASKMYMODEL_AI_PROFILE "$id"
+  return 0
+}
+# one saved cloud AI from standard input: name, AI, model, address (or empty), key (or empty) -> P_NAME P_PROV P_MODEL
+# P_ADDR P_KEY (30 s at most; never echoed)
+prof_read() {
+  local i v rs; P_NAME=""; P_PROV=""; P_MODEL=""; P_ADDR=""; P_KEY=""
+  for i in 1 2 3 4 5; do
+    v=""; rs=0; IFS= read -r -t 30 -n 400 v || rs=$?
+    [ "$rs" -gt 128 ] && { P_KEY=""; die "the details did not arrive within 30 seconds: nothing was changed"; }
+    v=${v%$'\r'}
+    case $i in 1) P_NAME=$v ;; 2) P_PROV=$v ;; 3) P_MODEL=$v ;; 4) P_ADDR=$v ;; 5) P_KEY=$v ;; esac
+  done
+  [[ "$P_NAME" =~ $PNAME_RE ]] || { P_KEY=""; die "the name: letters, digits, spaces and . _ ( ) - only, at most 40"; }
+  case "$AI_PROVIDERS" in *" $P_PROV "*) ;; *) P_KEY=""; die "not an AI: groq, gemini, grok or openai-compatible" ;; esac
+  [[ "$P_MODEL" =~ $AI_MODEL_RE ]] || { P_KEY=""; die "not a model name: letters, digits and . _ : / - only, at most 100"; }
+  [ -z "$P_ADDR" ] || [[ "$P_ADDR" =~ $AI_URL_RE ]] || { P_KEY=""; die "the address must be https://host[/path] (no user name, query or spaces)"; }
+  [ "$P_PROV" = openai-compatible ] && [ -z "$P_ADDR" ] && { P_KEY=""; die "openai-compatible needs the provider's https address"; }
+  if [ -n "$P_KEY" ]; then [[ "$P_KEY" =~ $AI_KEY_RE ]] && [ "${#P_KEY}" -ge 8 ] && [ "${#P_KEY}" -le 300 ] || { P_KEY=""; die "that is not an API key (one line of 8 to 300 letters, digits or . _ ~ + / = : -)"; }; fi
+}
+# use a saved line: tried with its own settings first, then written to .env and the AI service restarted
+prof_apply() {   # prof_apply LINE
+  local id p m a k tgt out rc
+  IFS=$'\t' read -r id _ p m a k _ _ <<< "$1"; [ "$a" = - ] && a=""
+  tgt=$(ai_target "$p" "$a")
+  out=$(ai_test "ASKMYMODEL_AI_PROVIDER=$p" "ASKMYMODEL_AI_MODEL=$m" "ASKMYMODEL_AI_BASE_URL=$a" "ASKMYMODEL_AI_API_KEY=$k" "ASKMYMODEL_AI_KEY_FOR=$tgt"); rc=$?
+  [ "$rc" = 0 ] || { k=""; die "it did not work, so nothing changed: $(printf '%s' "$out" | tr -cd '[:print:]' | cut -c1-300)"; }
+  set_env ASKMYMODEL_AI_PROVIDER "$p"; set_env ASKMYMODEL_AI_MODEL "$m"; set_env ASKMYMODEL_AI_BASE_URL "$a"
+  set_env ASKMYMODEL_AI_API_KEY "$k"; k=""; set_env ASKMYMODEL_AI_KEY_FOR "$tgt"; set_env ASKMYMODEL_AI_PROFILE "$id"; set_env ASKMYMODEL_AI_ENGINE api
+  ai_change switched "cloud ($p $m)"
+  run systemctl restart ask-my-model
+  if [ -z "$DRY" ] && ! alive_long; then set_env ASKMYMODEL_AI_ENGINE local; ai_change switched "local (no answer on $p)"; systemctl restart ask-my-model; alive_long; die "the AI service did not answer on it: back to the local AI"; fi
+}
+prof_to_local() {   # the one in use was deleted: the local AI plans again, no key left in .env
+  set_env ASKMYMODEL_AI_ENGINE local; set_env ASKMYMODEL_AI_API_KEY ""; set_env ASKMYMODEL_AI_KEY_FOR ""; set_env ASKMYMODEL_AI_PROFILE ""
+  ai_change switched "local (the cloud AI in use was deleted)"; run systemctl restart ask-my-model; [ -n "$DRY" ] || alive_long || true
+}
+
+# ---- people: who may use the Server Panel, and as what
+# The people list (root-only) holds, per person: name, role (admin | viewer), the public key of their panel, the
+# public key of their approval key (admins; "-" when none), when and by whom they were added. From it the server
+# writes: the admins' keys for the account askadmin, the viewers' keys for the account askview (both: key only, no
+# shell, the fixed actions of this script, the bridge's port on 127.0.0.1 only), and the approval keys it trusts.
+# Who signed in is told by sshd itself (ExposeAuthInfo: the key used), looked up in this list: a key that is not in
+# it is refused. A viewer can only look (VIEWER_ACTIONS), whatever it sends.
+if [ -n "$DRY" ]; then PEOPLE=$BASE/config/people; HOMEDIR=$BASE/home; SSHD_DROP=$BASE/sshd-drop.conf; SUDOERS_F=$BASE/sudoers-askmymodel; FROMF=$BASE/config/panel-from
+else PEOPLE=/etc/ask-my-model/people; HOMEDIR=/home; SSHD_DROP=/etc/ssh/sshd_config.d/60-askmymodel-panel.conf; SUDOERS_F=/etc/sudoers.d/askmymodel-admin; FROMF=/etc/ask-my-model/panel-from; fi
+NAME_RE='^[a-z][a-z0-9._-]{1,31}$'
+PANELKEY_RE='^(ssh-ed25519|ecdsa-sha2-nistp256|ecdsa-sha2-nistp384) [A-Za-z0-9+/=]{60,}$'
+APPROVALKEY_RE='^ssh-ed25519 [A-Za-z0-9+/=]{60,}$'
+sha() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
+fp_of() { printf '%s\n' "$1" | ssh-keygen -lf - 2>/dev/null | awk '{print $2}'; }
+# the person whose panel key has this base64 part, as "name<TAB>role"; nothing when none
+person_by_key() { [ -s "$PEOPLE" ] && awk -F'\t' -v k="$1" '{split($3, a, " "); if (a[2] == k) {print $1 "\t" $2; exit}}' "$PEOPLE"; }
+# the request is approved: signed by one of the approval keys this server trusts (namespace askmymodel-kit)
+signed_by_admin() {   # signed_by_admin MESSAGE INPUT
+  local w ok=1
+  [ -s "$SIGNERS" ] || return 1
+  w=$(mktemp -d) || return 1
+  printf '%s\n' "$2" | sed -n '/^-----BEGIN SSH SIGNATURE-----$/,/^-----END SSH SIGNATURE-----$/p' > "$w/sig"
+  # (the message is passed through $(...), which drops its last line break: put it back, as it was signed)
+  printf '%s\n' "$1" > "$w/msg"
+  [ -s "$w/sig" ] && ssh-keygen -Y verify -f "$SIGNERS" -I askmymodel-kit -n askmymodel-kit -s "$w/sig" < "$w/msg" >/dev/null 2>&1 && ok=0
+  rm -rf "$w"; return $ok
+}
+# Before 2.2.31 the panel's one key was set by panel-access.sh straight into askadmin's keys: it becomes the admin
+# "admin" (with the approval key trusted then), so an update changes nothing for the person using it.
+# one change of the people list at a time (two admins at once can't leave it without an
+# admin or lose a change)
+lock_people() {
+  if ! command -v flock >/dev/null 2>&1; then [ -n "$DRY" ] && return 0; die "flock is missing on this server"; fi
+  exec 9>>"$PEOPLE.lock" && flock -w 30 9 || die "another change of people is running: try again in a moment"
+}
+# the server's own host-key fingerprints: an approval names the server it is for (an approval for another server, or
+# a copy kept from before, is refused), with the time it was made (older than 15 minutes: refused)
+host_fps() {
+  if [ -n "$DRY" ]; then echo "${ASKMYMODEL_HOSTKEY_FP:-SHA256:test-host}"; return; fi
+  local f; for f in /etc/ssh/ssh_host_ed25519_key.pub /etc/ssh/ssh_host_ecdsa_key.pub; do [ -f "$f" ] && ssh-keygen -lf "$f" | awk '{print $2}'; done
+}
+fresh_time() {
+  local s now
+  [[ "${1:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
+  s=$(date -u -d "$1" +%s 2>/dev/null) || return 1; now=$(date -u +%s)
+  [ $((now - s)) -le 900 ] && [ $((s - now)) -le 900 ]
+}
+# signed_for_this_server MESSAGE-WITHOUT-HOST-AND-TIME TIME INPUT: the approval for THIS server, made just now
+signed_for_this_server() {
+  local fp
+  fresh_time "$2" || return 1
+  # (the message came through $(...), which dropped its last line break: it is put back between the parts)
+  for fp in $(host_fps); do signed_by_admin "$(printf '%s\n%s\n%s\n' "$1" "$fp" "$2")" "$3" && return 0; done
+  return 1
+}
+# a long action runs: the panel's connections are not cut while it does (an update must finish its checks)
+BUSYF=/run/ask-my-model-busy
+busy_on() { [ -n "$DRY" ] || echo $$ > "$BUSYF" 2>/dev/null || true; }
+# the tunnel's token, wherever a log line holds it, shown as hidden (some cloudflared versions log their settings)
+hide_tokens() {
+  local a b
+  a=$(sed -n 's/^TUNNEL_TOKEN=//p' "$TOKENF" 2>/dev/null | head -1); b=$(sed -n 's/^TUNNEL_TOKEN=//p' "$TOKENF.pending" 2>/dev/null | head -1)
+  # (through the environment, never an argument: every account can read another program's arguments)
+  AMM_A="$a" AMM_B="$b" awk 'BEGIN { a = ENVIRON["AMM_A"]; b = ENVIRON["AMM_B"] } function hide(s, t,  i) { if (length(t) < 20) return s; while ((i = index(s, t)) > 0) s = substr(s, 1, i - 1) "[tunnel token hidden]" substr(s, i + length(t)); return s } { print hide(hide($0, a), b) }'
+}
+MIGRATED=""
+migrate_people() {
+  [ -s "$PEOPLE" ] && return 0
+  local f=$HOMEDIR/askadmin/.ssh/authorized_keys k a from
+  [ -s "$f" ] || return 0
+  k=$(grep -oE '(ssh-ed25519|ecdsa-sha2-nistp256|ecdsa-sha2-nistp384) [A-Za-z0-9+/=]{60,}' "$f" | head -1)
+  [ -n "$k" ] || return 0
+  a=$(awk 'NR==1 && $3 ~ /^ssh-ed25519$/ {print $3 " " $4}' "$SIGNERS" 2>/dev/null); [ -n "$a" ] || a=-
+  from=$(grep -o 'from="[^"]*"' "$f" | head -1 | cut -d'"' -f2); [ -n "$from" ] || from=any
+  [ -s "$FROMF" ] || printf '%s\n' "$from" > "$FROMF"
+  ( umask 077; printf 'admin\tadmin\t%s\t%s\t%s\tmigrated\n' "$k" "$a" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$PEOPLE" )
+  MIGRATED=1
+  echo "people: the panel key in use became the admin \"admin\""
+}
+# write the accounts' keys, the trusted approval keys, the SSH server's limits and sudo from the people list
+rebuild_access() {
+  local p from acct role tmp n=0
+  p=$(port); from=$(head -1 "$FROMF" 2>/dev/null); [ "$from" = any ] && from=""
+  [ -z "$from" ] || [[ "$from" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?(,([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?)*$ ]] || die "the panel's allowed addresses are not valid: $from"
+  [ -s "$PEOPLE" ] || die "nobody in the people list yet (panel-access.sh --key first)"
+  [ "$(awk -F'\t' '$2 == "admin"' "$PEOPLE" | wc -l)" -ge 1 ] || die "the people list has no admin: nothing changed"
+  # (order: the accounts, then the SSH server's settings (checked first: a failed check stops here, every key file
+  # as it was), then sudo, and only then the key files: nobody is ever locked out half-way)
+  for acct in askadmin askview; do
+    role=admin; [ "$acct" = askview ] && role=viewer
+    if [ -z "$DRY" ]; then
+      id "$acct" >/dev/null 2>&1 || useradd --create-home --shell /bin/bash --comment "Ask My Model Server Panel ($role)" "$acct"
+      passwd -l "$acct" >/dev/null 2>&1 || true; usermod -e "" "$acct" 2>/dev/null || true
+    fi
+  done
+  # the SSH server's limits for both accounts (checked with sshd -t before use) and sudo for both (this script only)
+  tmp=$(mktemp)
+  {
+    echo "# Ask My Model Control Panel (askmymodel-admin access-rebuild): its accounts, key only, fixed actions only"
+    echo "Match User askadmin,askview"
+    for o in "AuthenticationMethods publickey" "PasswordAuthentication no" "KbdInteractiveAuthentication no" "PermitTTY no" "X11Forwarding no" \
+             "AllowAgentForwarding no" "AllowStreamLocalForwarding no" "PermitTunnel no" "GatewayPorts no" "AllowTcpForwarding local" \
+             "PermitOpen 127.0.0.1:$p" "ExposeAuthInfo yes" "ForceCommand /usr/local/sbin/askmymodel-admin --ssh"; do echo "    $o"; done
+  } > "$tmp"
+  if [ -n "$DRY" ]; then cp -f "$tmp" "$SSHD_DROP"
+  else
+    cp -f "$SSHD_DROP" "$tmp.prev" 2>/dev/null || true
+    install -o root -g root -m 644 "$tmp" "$SSHD_DROP"
+    if ! sshd -t 2>/dev/null; then
+      if [ -f "$tmp.prev" ]; then install -o root -g root -m 644 "$tmp.prev" "$SSHD_DROP"; else rm -f "$SSHD_DROP"; fi
+      rm -f "$tmp" "$tmp.prev"; die "the SSH server's check failed: its settings were left as they were"
+    fi
+    rm -f "$tmp.prev"; systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || true
+  fi
+  rm -f "$tmp"
+  tmp=$(mktemp)
+  printf '# Ask My Model Control Panel: only the fixed server actions (askmymodel-admin)\naskadmin,askview ALL=(root) NOPASSWD: /usr/local/sbin/askmymodel-admin\n' > "$tmp"
+  if [ -n "$DRY" ]; then cp -f "$tmp" "$SUDOERS_F"
+  else visudo -cf "$tmp" >/dev/null || { rm -f "$tmp"; die "the sudo rule did not check out: nothing changed"; }; install -o root -g root -m 440 "$tmp" "$SUDOERS_F"; fi
+  rm -f "$tmp"
+  # the keys that may sign in, per account. Each line: limits (no shell, no terminal, only the bridge's port), the
+  # forced command again (also when the SSH server's own setting were ever missing), the key, the person's name.
+  for acct in askadmin askview; do
+    role=admin; [ "$acct" = askview ] && role=viewer
+    # (root's file in a root folder: the account itself can't change which keys may sign in)
+    mkdir -p "$HOMEDIR/$acct/.ssh"; [ -n "$DRY" ] || { chown root:root "$HOMEDIR/$acct/.ssh"; chmod 755 "$HOMEDIR/$acct/.ssh"; }
+    tmp=$(mktemp)
+    awk -F'\t' -v r="$role" -v p="$p" -v f="$from" '$2 == r {o = "restrict,port-forwarding,permitopen=\"127.0.0.1:" p "\",command=\"/usr/local/sbin/askmymodel-admin --ssh\""; if (f != "") o = "from=\"" f "\"," o; print o " " $3 " " $1}' "$PEOPLE" > "$tmp"
+    [ "$role" = admin ] && n=$(grep -c . "$tmp")
+    install -m 644 "$tmp" "$HOMEDIR/$acct/.ssh/authorized_keys.new"; rm -f "$tmp"
+    [ -n "$DRY" ] || chown root:root "$HOMEDIR/$acct/.ssh/authorized_keys.new"
+    mv -f "$HOMEDIR/$acct/.ssh/authorized_keys.new" "$HOMEDIR/$acct/.ssh/authorized_keys"
+  done
+  [ "$n" -ge 1 ] || die "no admin key was written: check $PEOPLE"
+  # the approval keys: every admin's (only admins approve)
+  tmp=$(mktemp)
+  awk -F'\t' '$2 == "admin" && $4 != "-" {print "askmymodel-kit namespaces=\"askmymodel-kit\" " $4}' "$PEOPLE" > "$tmp"
+  # (exactly the admins' keys: a removed admin's key is no longer trusted; with none left, none is trusted)
+  if [ -s "$tmp" ]; then install -m 644 "$tmp" "$SIGNERS.new"; [ -n "$DRY" ] || chown root:root "$SIGNERS.new"; mv -f "$SIGNERS.new" "$SIGNERS"; else rm -f "$SIGNERS"; fi
+  rm -f "$tmp"
+}
+
+# ---- from the Server Panel's SSH key: only the actions above, re-run through sudo
+if [ "${1:-}" = --ssh ]; then
+  read -r -a ARGS <<< "${SSH_ORIGINAL_COMMAND:-help}"
+  a=${ARGS[0]:-help}
+  case "$ACTIONS" in *" $a "*) ;; *) echo "ERROR: not an action: $a (run: help)" >&2; exit 2 ;; esac
+  # the action and up to three words (ai-provider openai-compatible <model> <address>), as on Windows
+  [ "${#ARGS[@]}" -le 4 ] || { echo "ERROR: too many arguments" >&2; exit 2; }
+  # which key signed in, as sshd itself tells it (ExposeAuthInfo): its base64 part, looked up by root
+  k=-; if [ -n "${SSH_USER_AUTH:-}" ] && [ -r "$SSH_USER_AUTH" ]; then k=$(awk '$1 == "publickey" {print $3; exit}' "$SSH_USER_AUTH"); fi
+  [[ "$k" =~ ^[A-Za-z0-9+/=]{20,}$ ]] || k=-
+  if [ -n "$DRY" ]; then echo "would run: sudo -n $SELF --key $k ${ARGS[*]}"; exit 0; fi
+  exec sudo -n "$SELF" --key "$k" "${ARGS[@]}"
+fi
+
+# who is asking, and as what: the panel's account says the role (askadmin: admin, askview: viewer), the key it
+# signed in with says the person (the people list). At the server's console (sudo by an administrator): admin.
+KEYB64=-
+if [ "${1:-}" = --key ]; then KEYB64=${2:--}; shift 2 || true; fi
+case "${SUDO_USER:-}" in askadmin) ROLE=admin ;; askview) ROLE=viewer ;; *) ROLE=console ;; esac
+WHO=${SUDO_USER:-$(id -un)}
+if [ "$ROLE" != console ]; then
+  if [ -s "$PEOPLE" ]; then
+    hit=$(person_by_key "$KEYB64")
+    [ -n "$hit" ] || { echo "ERROR: this panel's key is not in the server's people list (ask an admin to add you)" >&2; exit 2; }
+    WHO=$(printf '%s' "$hit" | cut -f1)
+    [ "$(printf '%s' "$hit" | cut -f2)" = "$ROLE" ] || { echo "ERROR: this panel's key does not belong to this account" >&2; exit 2; }
+  elif [ "$ROLE" = viewer ]; then echo "ERROR: no people list yet" >&2; exit 2; fi
+fi
+
+ACTION=${1:-help}; shift || true
+if [ "$ROLE" = viewer ]; then case "$VIEWER_ACTIONS" in *" $ACTION "*) ;; *) echo "ERROR: viewers can only look (health, logs, users): ask an admin for $ACTION" >&2; exit 2 ;; esac; fi
+case "$ACTIONS" in *" $ACTION "*) ;; *) echo "ERROR: not an action: $ACTION (run: help)" >&2; exit 2 ;; esac
+if [ "$ACTION" = help ]; then sed -n '2,/^# ASKMYMODEL_ADMIN_DRYRUN/p' "$0" | sed 's/^# \{0,1\}//'; exit 0; fi
+[ -n "$DRY" ] || [ "$(id -u)" = 0 ] || { echo "ERROR: run it with sudo" >&2; exit 1; }
+# actions that take no words refuse any: nothing extra is ever silently passed along
+case "$ACTION" in
+  status|models|ai-test|upgrade-node|ai-profiles|ai-profile-add|tunnel-address|use-tunnel-address|admin-key|upgrade-ollama|rollback|backup|trust-kit-key|use-fixed-address|use-temporary-address|view-key|access-list|access-rebuild|receive-definition)
+    [ "$#" -eq 0 ] || { echo "ERROR: $ACTION takes no words after it" >&2; exit 2; } ;;
+esac
+# one at a time: updates and engine upgrades by their own lock; every change of the settings file by the lock the
+# cloud AI's changes already took (two at once lost one of them)
+case "$ACTION" in
+  update|rollback|upgrade-node|upgrade-ollama) op_lock ;;
+  set-model|ai-settings|set-public-url|set-fixed-address|use-fixed-address|use-temporary-address|use-web-address|use-tunnel-address|visual-mode) ai_lock ;;
+esac
+# the long actions say they run, so removing an admin doesn't cut them off half-way
+case "$ACTION" in update|receive-kit|use-fixed-address|use-temporary-address|use-web-address|use-tunnel-address|upgrade-ollama|rollback|set-model|remove-model|ai-settings|ai-engine|ai-provider|ai-key|ai-test|upgrade-node|ai-profile-add|ai-profile-edit|ai-profile-delete|ai-profile-use|restart|backup) busy_on ;; esac
+
+# the model library: the approved models at their tested versions, shipped with the bridge (never edited here).
+# root reads ROOT's copy: update.sh / install.sh put the kit's library in $BASE/kit (root:root 644),
+# never the release folder, which the bridge's own account can write; and only a plain file (no link, no pipe), at most
+# 64 KB. Missing or not plain: "library: missing", and nothing is switched or installed on its say.
+LIB=$BASE/kit/model-library.json; [ -n "$DRY" ] && LIB=${ASKMYMODEL_MODEL_LIBRARY:-$LIB}
+lib_ok() { [ -f "$LIB" ] && [ ! -L "$LIB" ] && [ "$(stat -c %s "$LIB" 2>/dev/null || echo 999999)" -le 65536 ]; }
+PREVF=$BASE/config/previous-model
+# a setting read as the bridge reads .env (src/config/env-file.js): "export KEY=...", spaces around
+# "=", quotes, a " # comment" after the value; the last line wins. Prints nothing when the key isn't set.
+env_value() {
+  local key=$1 line v
+  line=$(grep -E "^[[:space:]]*(export[[:space:]]+)?${key}[[:space:]]*=" "$ENVF" 2>/dev/null | tail -1) || true
+  [ -n "$line" ] || return 1
+  v=${line#*=}; v=$(printf '%s' "$v" | sed -E 's/[[:space:]]+#.*$//; s/^[[:space:]]+//; s/[[:space:]]+$//')
+  v=${v#\"}; v=${v%\"}; v=${v#\'}; v=${v%\'}
+  printf '%s' "$v"
+}
+chat_model() { local m; m=$(env_value ASKMYMODEL_OLLAMA_MODEL) || m=""; echo "${m:-qwen2.5:3b-instruct}"; }
+# the search (embedding) model: the setting, else the bridge's default; "" when switched off
+embed_model() { local e; if e=$(env_value ASKMYMODEL_EMBED_MODEL); then printf '%s' "$e" | sed 's/^off$//;s/^none$//'; else echo nomic-embed-text; fi; }
+# every model a ASKMYMODEL_*MODEL setting names, as written (remove-model never removes one: the safety net)
+named_in_settings() { grep -E "^[[:space:]]*(export[[:space:]]+)?ASKMYMODEL_[A-Z_]*MODEL[[:space:]]*=" "$ENVF" 2>/dev/null | sed -E 's/^[^=]*=//; s/[[:space:]]+#.*$//; s/["'"'"']//g; s/^[[:space:]]+//; s/[[:space:]]+$//'; }
+# model_lib list | can-switch <m> | can-remove <m> | engine: one fixed script over the library, Ollama's list and the
+# settings (names compared with ":latest" added when no tag is given: "nomic-embed-text" = "nomic-embed-text:latest").
+# Values reach it as environment variables and standard input, never as code; every name it prints passes MODEL_RE.
+MODELJS='
+const fs = require("fs");
+const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(:[A-Za-z0-9][A-Za-z0-9._-]{0,63})?$/;
+const n = s => { s = String(s || "").trim(); return s && !s.includes(":") ? s + ":latest" : s; };
+const libOk = process.env.LIB_OK === "1", up = process.env.OLLAMA_OK === "1";
+let lib = { models: [] }; if (libOk) { try { const j = JSON.parse(fs.readFileSync(process.env.LIB, "utf8")); if (j && Array.isArray(j.models)) lib = j; } catch {} }
+const models = (lib.models || []).filter(m => m && NAME.test(String(m.name || "")));
+let tags = []; try { const j = JSON.parse(fs.readFileSync(0, "utf8")); if (j && Array.isArray(j.models)) tags = j.models.filter(t => t && NAME.test(String(t.name || ""))); } catch {}
+const [mode, name] = process.argv.slice(1);
+const chat = n(process.env.CHAT), embed = n(process.env.EMBED), prev = n(process.env.PREV);
+const entry = m => models.find(x => n(x.name) === n(m));
+const inst = m => tags.find(t => n(t.name) === n(m));
+const clean = s => String(s == null ? "" : s).replace(/[\t\r\n\x00-\x1f]+/g, " ").slice(0, 200);
+const num = v => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v)) : 0);
+const hex = v => String(v || "").replace(/[^0-9a-f]/gi, "").slice(0, 12);
+const role = e => (e && /^(chat|embed)$/.test(e.role) ? e.role : "-");
+const approval = t => { const e = entry(t.name); return !e ? "not-approved" : e.digest === t.digest ? "approved" : "other-version"; };
+const use = t => n(t.name) === chat ? "in-use" : embed && n(t.name) === embed ? "search" : prev && n(t.name) === prev ? "previous" : "-";
+const engine = () => { const v = String((lib.engine && lib.engine.ollama) || ""); return /^[0-9]+(\.[0-9]+){1,3}$/.test(v) ? v : ""; };
+if (mode === "list") {
+  for (const t of tags) { const e = entry(t.name); console.log(`model: ${n(t.name)}\t${num(t.size)}\t${hex(t.digest)}\t${use(t)}\t${approval(t)}\t${role(e)}\t${clean(e && e.licence)}\t${clean(e && e.tested)}`); }
+  if (up) for (const e of models) if (!inst(e.name)) console.log(`available: ${n(e.name)}\t${num(e.sizeBytes)}\t${role(e)}\t${clean(e.licence)}\t${clean(e.tested)}`);
+  console.log(`chat_model: ${NAME.test(chat) ? chat : "-"}`); console.log(`search_model: ${embed && NAME.test(embed) ? embed : "off"}`); console.log(`previous_model: ${NAME.test(prev) ? prev : ""}`);
+  console.log(`engine_tested: ${engine()}`); console.log(`library: ${libOk && models.length ? "ok" : "missing"}`); console.log(`ollama: ${up ? "answering" : "not answering"}`);
+} else if (!libOk || !models.length) console.log("NO-LIBRARY");
+else if (!up && mode !== "engine") console.log("OLLAMA-DOWN");
+else if (mode === "can-switch") {
+  const e = entry(name), t = inst(name);
+  console.log(!e ? "NOT-APPROVED" : e.role !== "chat" ? "NOT-CHAT" : !t ? "NOT-INSTALLED" : t.digest !== e.digest ? "OTHER-VERSION" : n(name) === chat ? "IN-USE" : "OK");
+} else if (mode === "can-remove") {
+  const t = inst(name);
+  console.log(!t ? "NOT-INSTALLED" : n(name) === chat ? "IN-USE" : embed && n(name) === embed ? "SEARCH" : prev && n(name) === prev ? "PREVIOUS " + t.name : "OK " + t.name);
+} else if (mode === "engine") console.log(engine());
+'
+model_lib() {
+  command -v "$NODE" >/dev/null || die "Node.js is missing on this server (the server kit installs it)"
+  local tags ok=1 lok=0
+  if [ -n "$DRY" ]; then tags=$(cat "$BASE/config/test-tags.json" 2>/dev/null) || tags=""; else tags=$(curl -fsS --max-time 5 http://127.0.0.1:11434/api/tags 2>/dev/null) || tags=""; fi
+  [ -n "$tags" ] || { ok=0; tags='{"models":[]}'; }
+  lib_ok && lok=1
+  printf '%s' "$tags" | LIB="$LIB" LIB_OK=$lok OLLAMA_OK=$ok CHAT="$(chat_model)" EMBED="$(embed_model)" PREV="$(cat "$PREVF" 2>/dev/null)" timeout 20 "$NODE" -e "$MODELJS" "$@"
+}
+# the model really answers: Ollama itself gives one word with it (the bridge's /ping doesn't use a model)
+model_answers() { curl -fsS --max-time 180 http://127.0.0.1:11434/api/generate -H 'Content-Type: application/json' -d "{\"model\":\"$1\",\"prompt\":\"hi\",\"stream\":false,\"options\":{\"num_predict\":1}}" >/dev/null 2>&1; }
+alive_long() { for i in $(seq 1 90); do curl -fsS --max-time 3 "http://127.0.0.1:$(port)/ping" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
+
+case "$ACTION" in
+  status)
+    echo "time: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    for s in ask-my-model ollama ask-my-model-quicktunnel ask-my-model-namedtunnel cloudflared; do
+      en=$(systemctl is-enabled "$s" 2>/dev/null); [ -z "$en" ] || [ "$en" = not-found ] && continue
+      echo "service.$s: $(systemctl is-active "$s" 2>/dev/null) ($en)"
+    done
+    echo "release: $(basename "$(readlink -f "$BASE/current" 2>/dev/null)")"
+    # the release "Go back" would return to (as update.sh --rollback chooses it), and when the last backup was made
+    now_r=$(readlink -f "$BASE/current" 2>/dev/null); rels=$(ls -1dt "$BASE"/releases/*/ 2>/dev/null | sed 's|/$||')
+    prev_r=$(printf '%s\n' "$rels" | awk -v p="$now_r" 'f { print; exit } $0 == p { f = 1 }'); [ -n "$prev_r" ] || prev_r=$(printf '%s\n' "$rels" | grep -vxF "$now_r" | head -1)
+    echo "release.previous: $( [ -n "$prev_r" ] && basename "$prev_r")"
+    bk=$(ls -1t "$BASE"/backups/ask-my-model-*.tar.gz 2>/dev/null | head -1)
+    echo "backup.last: $( [ -n "$bk" ] && date -u -r "$bk" +%Y-%m-%dT%H:%M:%SZ)"
+    echo "bridge: $(curl -fsS --max-time 5 "http://127.0.0.1:$(port)/ping" 2>/dev/null | tr -d '\r\n' | head -c 4000 | grep . || echo 'not answering')"
+    echo "ollama.version: $(ollama --version 2>/dev/null | grep -o '[0-9][0-9.]*' | head -1)"
+    # the Node.js the AI service runs on, and the approved LTS line the kit names
+    echo "node.version: $( { /opt/ask-my-model/node/current/bin/node --version 2>/dev/null || node --version 2>/dev/null; } | grep -E '^v[0-9]{1,3}\.[0-9]{1,4}\.[0-9]{1,4}$' | head -1)"
+    echo "node.approved: $(tr -cd '0-9' < "$BASE/kit/node-version" 2>/dev/null | head -c 3)"
+    echo "ai.model: $(env_value ASKMYMODEL_OLLAMA_MODEL)"
+    echo "ai.previous_model: $(cat "$PREVF" 2>/dev/null)"
+    # the app registration's two public ids (no secret), for the panel's "Update report knowledge" sign-in
+    for k in CLIENT TENANT; do v=$(env_value "ASKMYMODEL_SERVICE_${k}_ID") || v=""; [[ "$v" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]] || v=""; echo "service.$(echo $k | tr A-Z a-z)_id: $v"; done
+    echo "ai.wait_ms: $(env_value ASKMYMODEL_PLANNER_TIMEOUT_MS)"
+    echo "ai.keep_ready: $(env_value ASKMYMODEL_KEEP_ALIVE)"
+    echo "ai.queue: $(env_value ASKMYMODEL_AI_QUEUE)"
+    echo "ai.together: $(cat /etc/systemd/system/ollama.service.d/askmymodel-parallel.conf /etc/systemd/system/ollama.service.d/override.conf 2>/dev/null | sed -n 's/^Environment="OLLAMA_NUM_PARALLEL=\([0-9]*\)"$/\1/p' | head -1)"
+    echo "memory: $(free -b 2>/dev/null | awk '/^Mem:/{printf "%d total, %d available", $2, $7}')"
+    echo "disk.data: $(df -B1 --output=size,avail /data 2>/dev/null | tail -1 | awk '{printf "%d total, %d free", $1, $2}')"
+    echo "load: $(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)"
+    echo "uptime.seconds: $(cut -d. -f1 /proc/uptime 2>/dev/null)"
+    echo "public_url: $(sed -n 's/^ASKMYMODEL_PUBLIC_URL=//p' "$ENVF" 2>/dev/null | tail -1)"
+    echo "tunnel_url: $(tunnel_url)"
+    echo "kit_key: $(kit_key_fp)"
+    # who is asking and as what; every approval key trusted (fingerprints); how many people
+    echo "role: $([ "$ROLE" = viewer ] && echo viewer || echo admin)"
+    echo "who: $WHO"
+    echo "kit_keys: $([ -s "$SIGNERS" ] && awk '{print $3 " " $4}' "$SIGNERS" | while read -r l; do fp_of "$l"; done | paste -sd, -)"
+    echo "people: $([ -s "$PEOPLE" ] && awk -F'\t' '{c[$2]++} END {printf "%d admin(s), %d viewer(s)", c["admin"], c["viewer"]}' "$PEOPLE")"
+    echo "tunnel_mode: $(tunnel_mode)"
+    # the same, under a name that covers every kind of address; the own-web-server address and the web server
+    echo "address_mode: $(tunnel_mode)"
+    echo "web_address: $(cat "$WEBF" 2>/dev/null)"
+    echo "web_server: $(web_server)"
+    echo "visual_mode: $(visual_mode)"
+    # the AI that plans the questions; the cloud AI's provider, model and address; whether a key is set (never the key)
+    echo "ai.engine: $(ai_value ASKMYMODEL_AI_ENGINE local)"
+    echo "ai.provider: $(ai_value ASKMYMODEL_AI_PROVIDER groq)"
+    echo "ai.cloud_model: $(ai_value ASKMYMODEL_AI_MODEL '')"
+    echo "ai.cloud_address: $(ai_value ASKMYMODEL_AI_BASE_URL '')"
+    echo "ai.key: $( [ -n "$(env_value ASKMYMODEL_AI_API_KEY)" ] && echo set || echo none)"
+    echo "ai.key_id: $(key_id "$(env_value ASKMYMODEL_AI_API_KEY)")"
+    # how many cloud AIs are saved (the table: ai-profiles); a key saved before counts as one
+    np=$(prof_lines | wc -l); [ "$np" = 0 ] && [ ! -f "$PROFF" ] && [[ "$(env_value ASKMYMODEL_AI_API_KEY || true)" =~ $AI_KEY_RE ]] && np=1
+    echo "ai.profiles: $np"
+    # the last three changes, newest first: time | who | what | detail (only lines of that exact shape)
+    i=1; tac "$AICHANGES" 2>/dev/null | grep -E $'^[0-9T:Z-]{20}\t[A-Za-z0-9._@-]{1,40}\t(key set|key removed|switched|provider|profile added|profile changed|profile removed)\t[A-Za-z0-9._:/@ ()-]{0,120}$' | head -3 | while IFS=$'\t' read -r a b c d; do echo "ai.change$i: $a | $b | $c | $d"; i=$((i + 1)); done
+    echo "fixed_address: $(cat "$FIXEDF" 2>/dev/null)"
+    echo "fixed_token: $([ -s "$TOKENF" ] && echo set || echo none)"
+    echo "fixed_pending: $(cat "$FIXEDF.pending" 2>/dev/null)"
+    echo "legacy_tunnel: $(legacy_tunnel)"
+    # what Ask My Model ITSELF uses, apart from the rest of the server (this server also runs the data
+    # warehouse): each of its services' memory now and at most since it started (systemd's own count for that
+    # service, the AI model in memory included), its processor time over one second, and its disk
+    echo "cpus: $(nproc 2>/dev/null)"
+    declare -A c0
+    for u in ask-my-model ollama ask-my-model-quicktunnel ask-my-model-namedtunnel cloudflared; do c0[$u]=$(systemctl show -p CPUUsageNSec --value "$u" 2>/dev/null); done
+    sleep 1
+    for u in ask-my-model ollama ask-my-model-quicktunnel ask-my-model-namedtunnel cloudflared; do
+      systemctl cat "$u" >/dev/null 2>&1 || continue
+      m=$(systemctl show -p MemoryCurrent --value "$u" 2>/dev/null); p=$(systemctl show -p MemoryPeak --value "$u" 2>/dev/null); c1=$(systemctl show -p CPUUsageNSec --value "$u" 2>/dev/null)
+      [[ "$m" =~ ^[0-9]+$ ]] || m=-; [[ "$p" =~ ^[0-9]+$ ]] || p=-
+      cpu=-; if [[ "${c0[$u]}" =~ ^[0-9]+$ && "$c1" =~ ^[0-9]+$ ]]; then cpu=$(( (c1 - c0[$u]) / 1000000 )); fi
+      echo "use.$u: mem=$m peak=$p cpu_ms=$cpu"
+    done
+    # (one du for all, at most 10 s in all: the status must come back within the panel's 30 s even with very many files)
+    du_out=$(timeout 10 du -sb /data/ollama/models "$BASE/releases" "$BASE/logs" "$BASE/backups" "$BASE/state" "$BASE/models" 2>/dev/null)
+    echo "disk.models: $(printf '%s\n' "$du_out" | awk -v p=/data/ollama/models '$2 == p {print $1}')"
+    for d in releases logs backups state models; do echo "disk.app.$d: $(printf '%s\n' "$du_out" | awk -v p="$BASE/$d" '$2 == p {print $1}')"; done
+    ;;
+  trust-kit-key)
+    # (no PuTTY step for this) Trust on FIRST use only: a panel that is
+    # stolen later cannot swap in its own key and install software, because a trusted key is never replaced from here.
+    k=$(head -c 600 | head -1 | tr -d '\r\n')
+    [[ "$k" =~ $KEY_RE ]] || die "that is not an ssh-ed25519 public key"
+    kk=$(printf '%s\n' "$k" | awk '{print $1 " " $2}')
+    if [ -s "$SIGNERS" ]; then
+      awk '{print $3 " " $4}' "$SIGNERS" | grep -qxF "$kk" && { echo "this server already trusts that approval key"; exit 0; }
+      die "this server already trusts another approval key: an admin adds yours (People > Add a person, from your access request), or at the server: panel-access.sh --kit-key <file>"
+    fi
+    if [ -n "$DRY" ] && [ ! -s "$PEOPLE" ]; then echo "would trust the approval key in $SIGNERS"; exit 0; fi
+    lock_people; migrate_people
+    if [ -s "$PEOPLE" ]; then
+      # the first approval key belongs to the admin who gives it; everything is written again from the list
+      [ "$ROLE" != viewer ] || die "only an admin has an approval key"
+      grep -q "^${WHO}	admin	" "$PEOPLE" || die "you are not an admin in the people list"
+      cp -f "$PEOPLE" "$PEOPLE.prev"
+      awk -F'\t' -v OFS='\t' -v w="$WHO" -v kk="$kk" '$1 == w {$4 = kk} {print}' "$PEOPLE" > "$PEOPLE.new" && chmod 600 "$PEOPLE.new" && mv -f "$PEOPLE.new" "$PEOPLE"
+      if ! ( rebuild_access ); then mv -f "$PEOPLE.prev" "$PEOPLE"; [ -n "$MIGRATED" ] && rm -f "$PEOPLE"; die "could not trust the approval key: nothing changed"; fi
+      rm -f "$PEOPLE.prev"
+    else
+      # (created only if it still does not exist: two requests at once cannot both win)
+      ( set -o noclobber; printf 'askmymodel-kit namespaces="askmymodel-kit" %s\n' "$kk" > "$SIGNERS" ) 2>/dev/null || die "this server already trusts an approval key"
+      chown root:root "$SIGNERS"; chmod 644 "$SIGNERS"
+    fi
+    note "ok $(kit_key_fp)"; echo "this server now trusts that approval key: $(kit_key_fp)"
+    ;;
+  view-key)
+    # the key for the bridge's look-only admin pages (status, logs, users): what a viewer's panel uses
+    k=$(sed -n 's/^ASKMYMODEL_SERVICE_VIEW_KEY=//p' "$ENVF" 2>/dev/null | tail -1)
+    [ -n "$DRY" ] && { echo "would print the view key"; exit 0; }
+    [ -n "$k" ] || die "no view key in $ENVF (install the server update 2.2.31)"; echo "$k" ;;
+  access-list)
+    [ -s "$PEOPLE" ] || { lock_people; migrate_people; [ -z "$MIGRATED" ] || ( rebuild_access ) || { rm -f "$PEOPLE"; die "could not write the people list from the panel's key"; }; }
+    [ -s "$PEOPLE" ] || die "nobody in the people list yet"
+    while IFS=$'\t' read -r n r pk ak added by; do
+      printf 'person: %s\t%s\t%s\t%s\t%s\t%s\n' "$n" "$r" "$(fp_of "$pk")" "$([ "$ak" = - ] && echo - || fp_of "$ak")" "$added" "$by"
+    done < "$PEOPLE" ;;
+  access-add)
+    # add a person: role and name as words; on standard input their panel key, their approval key (admins;
+    # "-" for viewers), the time the approval was made (UTC), then an admin's approval signature over all of it, this
+    # server's host-key fingerprint and that time. From the panel only with that signature, made within 15 minutes.
+    r=${1:-}; n=${2:-}
+    [ "$r" = admin ] || [ "$r" = viewer ] || die "the role is admin or viewer"
+    [[ "$n" =~ $NAME_RE ]] || die "a name is 2 to 32 small letters, digits, dot, dash or underscore, starting with a letter"
+    in=$(head -c 20000)
+    pk=$(printf '%s\n' "$in" | sed -n 1p | tr -d '\r' | awk '{print $1 " " $2}')
+    l2=$(printf '%s\n' "$in" | sed -n 2p | tr -d '\r '); ak=-
+    [ "$l2" = - ] || ak=$(printf '%s\n' "$in" | sed -n 2p | tr -d '\r' | awk '{print $1 " " $2}')
+    at=$(printf '%s\n' "$in" | sed -n 3p | tr -d '\r ')
+    [[ "$pk" =~ $PANELKEY_RE ]] || die "the first line is not a panel key (ssh-ed25519 ...)"
+    if [ "$r" = admin ]; then [[ "$ak" =~ $APPROVALKEY_RE ]] || die "an admin needs an approval key (they set it up in their panel before asking)"
+    else [ "$ak" = - ] || die "a viewer has no approval key"; fi
+    if [ "$ROLE" != console ]; then
+      signed_for_this_server "$(printf 'askmymodel-access-add\n%s\n%s\n%s\n%s\n' "$r" "$n" "$(sha "$pk")" "$(sha "$ak")")" "$at" "$in" \
+        || die "not approved: an admin's approval signature for this server, made in the last 15 minutes, is needed (Approval key...): nothing changed"
+    fi
+    lock_people; migrate_people
+    if [ -s "$PEOPLE" ]; then
+      awk -F'\t' -v n="$n" '$1 == n {f = 1} END {exit !f}' "$PEOPLE" && die "there is already a person called $n"
+      awk -F'\t' -v k="$pk" '$3 == k {f = 1} END {exit !f}' "$PEOPLE" && die "that panel key is already in the people list"
+      [ "$ak" = - ] || ! awk -F'\t' -v k="$ak" '$4 == k {f = 1} END {exit !f}' "$PEOPLE" || die "that approval key is already in the people list"
+      cp -f "$PEOPLE" "$PEOPLE.prev"
+    else rm -f "$PEOPLE.prev"; [ "$r" = admin ] || die "the first person must be an admin"; fi
+    ( umask 077; printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$n" "$r" "$pk" "$ak" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$WHO" >> "$PEOPLE" ); chmod 600 "$PEOPLE"
+    if ! ( rebuild_access ); then
+      if [ -f "$PEOPLE.prev" ] && [ -z "$MIGRATED" ]; then mv -f "$PEOPLE.prev" "$PEOPLE"; ( rebuild_access ) || true; else rm -f "$PEOPLE" "$PEOPLE.prev"; fi
+      die "could not add $n: nothing changed"
+    fi
+    rm -f "$PEOPLE.prev"
+    note "ok $r $n"; echo "added $n as $r" ;;
+  access-remove)
+    # (on standard input: the time the approval was made (UTC), then the signature, for this server: as for access-add)
+    n=${1:-}; [[ "$n" =~ $NAME_RE ]] || die "not a name: $n"
+    in=$(head -c 6000)
+    at=$(printf '%s\n' "$in" | sed -n 1p | tr -d '\r ')
+    if [ "$ROLE" != console ]; then
+      signed_for_this_server "$(printf 'askmymodel-access-remove\n%s\n' "$n")" "$at" "$in" \
+        || die "not approved: an admin's approval signature for this server, made in the last 15 minutes, is needed (Approval key...): nothing changed"
+    fi
+    lock_people; migrate_people
+    line=$(awk -F'\t' -v n="$n" '$1 == n' "$PEOPLE" 2>/dev/null)
+    [ -n "$line" ] || die "nobody called $n in the people list"
+    r=$(printf '%s' "$line" | cut -f2); a4=$(printf '%s' "$line" | cut -f4)
+    [ "$r" != admin ] || [ "$(awk -F'\t' '$2 == "admin"' "$PEOPLE" | wc -l)" -ge 2 ] || die "$n is the last admin: add another admin first"
+    # (with no approval key left, the next one would be trusted on first use, from any admin's panel)
+    if [ "$r" = admin ] && [ "$a4" != - ] && [ "$ROLE" != console ] && [ "$(awk -F'\t' -v n="$n" '$2 == "admin" && $4 != "-" && $1 != n' "$PEOPLE" | wc -l)" -lt 1 ]; then
+      die "$n is the last admin with an approval key: another admin must set theirs up first"
+    fi
+    cp -f "$PEOPLE" "$PEOPLE.prev"
+    awk -F'\t' -v n="$n" '$1 != n' "$PEOPLE.prev" > "$PEOPLE.new" && chmod 600 "$PEOPLE.new" && mv -f "$PEOPLE.new" "$PEOPLE"
+    if ! ( rebuild_access ); then mv -f "$PEOPLE.prev" "$PEOPLE"; ( rebuild_access ) || true; die "could not remove $n: nothing changed"; fi
+    rm -f "$PEOPLE.prev"
+    note "ok $r $n"; echo "removed $n ($r)"
+    # their open connection ends: a viewer's now; an admin's a few seconds after this answer has gone back, and not
+    # while a long action runs (an update must finish its own checks). Others' panels connect again by themselves.
+    if [ -z "$DRY" ]; then
+      if [ "$r" = viewer ]; then pkill -KILL -u askview 2>/dev/null || true
+      else setsid -f sh -c 'sleep 5; b=$(cat /run/ask-my-model-busy 2>/dev/null); if [ -n "$b" ] && kill -0 "$b" 2>/dev/null; then exit 0; fi; pkill -KILL -u askadmin' >/dev/null 2>&1 < /dev/null || true; fi
+    fi ;;
+  access-rebuild)
+    # at the server's console only (install, update, panel-access.sh): write everything again from the people list.
+    # A people list made from the panel's old key in THIS run is taken back if the writing fails (nobody locked out).
+    [ "$ROLE" = console ] || die "access-rebuild is run at the server (install, update, panel-access.sh)"
+    lock_people; migrate_people
+    [ -s "$PEOPLE" ] || { echo "no people list yet: nothing to write"; exit 0; }
+    if ! ( rebuild_access ); then [ -n "$MIGRATED" ] && rm -f "$PEOPLE"; die "the panel's access could not be written: left as it was"; fi
+    note "ok"; echo "panel access written from the people list" ;;
+  tunnel-address)
+    u=$(tunnel_url); [ -n "$u" ] || die "no quick-tunnel address yet (is ask-my-model-quicktunnel running?)"; echo "$u" ;;
+  use-tunnel-address)
+    u=$(tunnel_url); [ -n "$u" ] || die "no quick-tunnel address yet"
+    [[ "$u" =~ $URL_RE ]] || die "unexpected address: $u"
+    not_cloudflare_api "$u"
+    set_env ASKMYMODEL_PUBLIC_URL "$u"; run systemctl restart ask-my-model
+    [ -n "$DRY" ] || alive || die "the bridge did not answer after the restart: journalctl -u ask-my-model -n 80"
+    note "ok $u"; echo "public address: $u (now $(next_visual))" ;;
+  set-fixed-address)
+    # the fixed address and its Cloudflare tunnel token (standard input: never on a command line, never shown)
+    u=${1:-}; u=${u%/}; [[ "$u" =~ $URL_RE ]] || die "not an https address: $u"
+    case "$u" in *.trycloudflare.com|*.trycloudflare.com:*) die "a trycloudflare.com address is a temporary one: the fixed address is on your own domain" ;; esac
+    in=$(head -c 12000)
+    t=$(printf '%s\n' "$in" | head -1 | tr -d '\r\n ')
+    [[ "$t" =~ $TOKEN_RE ]] && [ "${#t}" -ge 40 ] && [ "${#t}" -le 4000 ] || die "that is not a Cloudflare tunnel token (copy it from the tunnel's install command in the Cloudflare dashboard)"
+    # only with an admin's approval: the signature of the approval key this server trusts
+    if [ -s "$SIGNERS" ]; then approved_address "$u" "$t" "$in" || die "not approved: the approval signature does not match (Approval key...): nothing changed"
+    elif [ "${SUDO_USER:-}" = askadmin ]; then die "this server trusts no approval key yet (in the Server Panel: Approval key... > Give it): nothing changed"; fi
+    if [ -n "$DRY" ]; then echo "would keep the fixed address $u and its tunnel token as pending (root-only)"; exit 0; fi
+    install -d -o root -g root -m 755 /etc/ask-my-model
+    # (kept as PENDING: the address in use is never touched here; use-fixed-address puts it in place after its checks)
+    ( umask 077; printf 'TUNNEL_TOKEN=%s\n' "$t" > "$TOKENF.pending.new" ) && chown root:root "$TOKENF.pending.new" && chmod 600 "$TOKENF.pending.new" && mv -f "$TOKENF.pending.new" "$TOKENF.pending" || die "could not keep the token"
+    printf '%s\n' "$u" > "$FIXEDF.pending.new" && chmod 644 "$FIXEDF.pending.new" && mv -f "$FIXEDF.pending.new" "$FIXEDF.pending"
+    install -m 644 "$BASE/kit/systemd/$NAMED.service" "/etc/systemd/system/$NAMED.service"; systemctl daemon-reload
+    note "ok $u"; echo "fixed address kept: $u (nothing switched: switch to it with use-fixed-address)" ;;
+  use-fixed-address)
+    if [ -n "$DRY" ]; then
+      [ -s "$TOKENF.pending" ] || [ -s "$TOKENF" ] || die "no fixed address yet: set it first (set-fixed-address)"
+      echo "would start the named tunnel, check the fixed address reaches this bridge, use it and stop the quick tunnel"; exit 0
+    fi
+    was=$(systemctl is-active "$NAMED" 2>/dev/null); was_mode=$(tunnel_mode)
+    if [ -s "$TOKENF.pending" ] && [ -s "$FIXEDF.pending" ]; then
+      # the pending one goes in; the one in place is kept aside, to go back to if a check fails
+      rm -f "$TOKENF.prev" "$FIXEDF.prev"; [ -f "$TOKENF" ] && mv -f "$TOKENF" "$TOKENF.prev"; [ -f "$FIXEDF" ] && mv -f "$FIXEDF" "$FIXEDF.prev"
+      mv -f "$TOKENF.pending" "$TOKENF"; mv -f "$FIXEDF.pending" "$FIXEDF"
+    fi
+    [ -s "$TOKENF" ] && [ -s "$FIXEDF" ] || die "no fixed address yet: set it first (set-fixed-address)"
+    u=$(head -1 "$FIXEDF")
+    # on a failed check: the new one becomes pending again (no retyping) and the one before is back as it was
+    back() {
+      if [ -f "$TOKENF.prev" ]; then mv -f "$TOKENF" "$TOKENF.pending"; mv -f "$FIXEDF" "$FIXEDF.pending"; mv -f "$TOKENF.prev" "$TOKENF"; mv -f "$FIXEDF.prev" "$FIXEDF"; fi
+      if [ "$was" = active ]; then systemctl restart "$NAMED"; else systemctl disable --now "$NAMED" >/dev/null 2>&1; fi
+    }
+    install -m 644 "$BASE/kit/systemd/$NAMED.service" "/etc/systemd/system/$NAMED.service"
+    systemctl daemon-reload; systemctl enable "$NAMED" >/dev/null 2>&1; systemctl restart "$NAMED"
+    # nothing switches unless the tunnel connects AND the address reaches THIS bridge from outside
+    named_connected || { back; die "Cloudflare's named tunnel did not connect (check the token): nothing switched, the $was_mode address stays in use"; }
+    reaches_bridge "$u" || { back; die "$u does not reach this server's AI (in Cloudflare, the route's Service URL must be http://127.0.0.1:$(port)): nothing switched, the $was_mode address stays in use"; }
+    rm -f "$TOKENF.prev" "$FIXEDF.prev"
+    # (some cloudflared versions write their settings at start; say so if the token is in the log)
+    tk=$(sed -n 's/^TUNNEL_TOKEN=//p' "$TOKENF"); if [ "${#tk}" -ge 24 ] && journalctl -u "$NAMED" -n 300 --no-pager -o cat 2>/dev/null | grep -qFf <(printf '%s\n' "${tk:0:24}"); then echo "warning: the tunnel token appears in the server's journal (journalctl -u $NAMED); consider making a new token in Cloudflare"; fi
+    # behind Cloudflare again: the viewer's address comes from Cloudflare's header; no own-web-server address
+    set_env ASKMYMODEL_PUBLIC_URL "$u"; set_env ASKMYMODEL_SERVICE_TRUSTED_PROXY cloudflare; rm -f "$WEBF"; systemctl restart ask-my-model
+    alive || die "the bridge did not answer after the restart (its public address IS now $u): journalctl -u ask-my-model -n 80"
+    systemctl disable --now "$QUICK" >/dev/null 2>&1 || true
+    if systemctl is-active -q cloudflared 2>/dev/null; then systemctl disable --now cloudflared >/dev/null 2>&1; echo "(a cloudflared service set up by hand was stopped: this fixed address replaces it)"; fi
+    note "ok $u"; echo "public address: $u (fixed). Now $(next_visual): it never changes again." ;;
+  use-temporary-address)
+    [ "$(tunnel_mode)" = temporary ] && die "a temporary address is already in use: for its newest address use use-tunnel-address"
+    if [ -n "$DRY" ]; then echo "would start the quick tunnel, use its new address and stop the named tunnel"; exit 0; fi
+    was_mode=$(tunnel_mode)
+    systemctl enable "$QUICK" >/dev/null 2>&1; systemctl restart "$QUICK"
+    u=""; for i in $(seq 1 90); do u=$(tunnel_url); [ -n "$u" ] && break; sleep 1; done
+    if [ -z "$u" ]; then
+      systemctl disable --now "$QUICK" >/dev/null 2>&1
+      die "Cloudflare gave no temporary address (it may be refusing for a while: try again later); nothing switched, the $was_mode address stays in use"
+    fi
+    not_cloudflare_api "$u"
+    set_env ASKMYMODEL_PUBLIC_URL "$u"; set_env ASKMYMODEL_SERVICE_TRUSTED_PROXY cloudflare; rm -f "$WEBF"; systemctl restart ask-my-model
+    alive || die "the bridge did not answer after the restart (its public address IS now $u): journalctl -u ask-my-model -n 80"
+    systemctl disable --now "$NAMED" >/dev/null 2>&1 || true
+    systemctl disable --now cloudflared >/dev/null 2>&1 || true
+    note "ok $u"; echo "public address: $u (temporary: it changes when the tunnel or the server restarts). Now $(next_visual)." ;;
+  use-web-address)
+    # the address served by the company's OWN web server on this server (Apache, Nginx...): any DNS (GoDaddy
+    # or another), the company's certificate. Nothing switches unless the address reaches THIS bridge.
+    [ "$#" -le 2 ] || die "use-web-address takes the address and at most the word local-check"
+    u=${1:-}; u=${u%/}; how=${2:-}
+    [[ "$u" =~ $URL_RE ]] || die "not an https address: $u"
+    case "$u" in *.trycloudflare.com|*.trycloudflare.com:*) die "a trycloudflare.com address is a temporary Cloudflare one: the web address is on your own domain" ;; esac
+    not_cloudflare_api "$u"
+    [ -z "$how" ] || [ "$how" = local-check ] || die "the second word can only be local-check"
+    if [ -n "$DRY" ]; then echo "would check $u reaches this bridge through the web server, then use it (bridge behind a web server) and stop the tunnels"; exit 0; fi
+    was_mode=$(tunnel_mode); checked=""
+    if reaches_bridge "$u" "" 6; then checked="from the internet"
+    elif reaches_bridge "$u" local 3; then
+      [ "$how" = local-check ] || die "LOCAL-ONLY: the web server on this server serves $u correctly (name, certificate, forwarding), but $u did not answer when this server called it through the internet. Check that the DNS record points to this server's public IP and that port 443 is open to everyone. Some networks can't reach their own public address from inside: if both are right, switch anyway. Nothing switched, the $was_mode address stays in use."
+      checked="through the web server on this server"
+    else
+      die "$u does not reach this server's AI. The web server on this server must have a site for this name that forwards to http://127.0.0.1:$(port) with a valid certificate (web-settings $u shows the settings), and the DNS record must point to this server. Nothing switched, the $was_mode address stays in use."
+    fi
+    install -d -o root -g root -m 755 "$(dirname "$WEBF")"
+    printf '%s\n' "$u" > "$WEBF.new" && chmod 644 "$WEBF.new" && mv -f "$WEBF.new" "$WEBF" || die "could not keep the address"
+    # behind a web server: the viewer's address is the one it adds to X-Forwarded-For (its last entry)
+    set_env ASKMYMODEL_PUBLIC_URL "$u"; set_env ASKMYMODEL_SERVICE_TRUSTED_PROXY forwarded; systemctl restart ask-my-model
+    alive || die "the bridge did not answer after the restart (its public address IS now $u): journalctl -u ask-my-model -n 80"
+    systemctl disable --now "$QUICK" >/dev/null 2>&1 || true
+    systemctl disable --now "$NAMED" >/dev/null 2>&1 || true
+    if systemctl is-active -q cloudflared 2>/dev/null; then systemctl disable --now cloudflared >/dev/null 2>&1; echo "(a cloudflared service set up by hand was stopped)"; fi
+    note "ok $u, checked $checked"
+    echo "public address: $u (your own web server; checked $checked). Now $(next_visual): it never changes again." ;;
+  web-settings)
+    # the site settings the company's web server needs for this address (read only: nothing is changed)
+    [ "$#" -le 2 ] || die "web-settings takes the address and at most apache or nginx"
+    u=${1:-}; u=${u%/}; kind=${2:-apache}
+    [[ "$u" =~ $URL_RE ]] || die "not an https address: $u"
+    case "$kind" in apache|nginx) ;; *) die "the web server is apache or nginx" ;; esac
+    hp=${u#https://}; h=${hp%%:*}; p=$(port)
+    if [ "$kind" = apache ]; then
+      cat <<EOF
+# /etc/apache2/sites-available/ask-my-model.conf    (modules: sudo a2enmod ssl proxy proxy_http headers)
+# then: sudo a2ensite ask-my-model && sudo apachectl configtest && sudo systemctl reload apache2
+<VirtualHost *:80>
+    ServerName $h
+    Redirect permanent / https://$h/
+</VirtualHost>
+<VirtualHost *:443>
+    ServerName $h
+    SSLEngine on
+    SSLCertificateFile      /path/to/certificate.crt
+    SSLCertificateKeyFile   /path/to/private.key
+    SSLCertificateChainFile /path/to/ca-chain.crt
+    SSLProtocol             -all +TLSv1.2 +TLSv1.3
+    ProxyPreserveHost On
+    ProxyRequests     Off
+    ProxyTimeout      130
+    LimitRequestBody  2097152
+    RequestHeader unset CF-Connecting-IP
+    <LocationMatch "^/api/admin">
+        Require all denied
+    </LocationMatch>
+    ProxyPass        / http://127.0.0.1:$p/ retry=0
+    ProxyPassReverse / http://127.0.0.1:$p/
+    ErrorLog  \${APACHE_LOG_DIR}/ask-my-model-error.log
+    CustomLog \${APACHE_LOG_DIR}/ask-my-model-access.log combined
+</VirtualHost>
+EOF
+    else
+      cat <<EOF
+# /etc/nginx/sites-available/ask-my-model   (then: sudo ln -s ../sites-available/ask-my-model /etc/nginx/sites-enabled/
+# && sudo nginx -t && sudo systemctl reload nginx)
+server {
+    listen 80;
+    server_name $h;
+    return 301 https://\$host\$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name $h;
+    ssl_certificate     /path/to/fullchain.crt;
+    ssl_certificate_key /path/to/private.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    client_max_body_size 2m;
+    location /api/admin { return 403; }
+    location / {
+        proxy_pass http://127.0.0.1:$p;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header CF-Connecting-IP "";
+        proxy_read_timeout 130s;
+    }
+}
+EOF
+    fi
+    echo "# Replace the certificate paths with your certificate files. The AI listens only on 127.0.0.1:$p; never open that port."
+    echo "# DNS: an A record for $h pointing to this server's public IP. Ports 443 (and 80) open to everyone."
+    echo "# Then in the Server Panel: Change address... > Your own domain > Switch to your domain." ;;
+  set-public-url)
+    # any https address, unchecked: at the server's console only. The panel switches the
+    # address with use-fixed-address / use-temporary-address, which check it reaches this server first.
+    [ "${SUDO_USER:-}" = askadmin ] && die "set-public-url is for an administrator at the server; the panel uses Address... (it checks the address first)"
+    u=${1:-}; [[ "$u" =~ $URL_RE ]] || die "not an https address: $u"
+    not_cloudflare_api "$u"
+    set_env ASKMYMODEL_PUBLIC_URL "${u%/}"; run systemctl restart ask-my-model
+    [ -n "$DRY" ] || alive || die "the bridge did not answer after the restart"
+    note "ok ${u%/}"; echo "public address: ${u%/}" ;;
+  restart)
+    s=$(unit "${1:-}") || exit 1
+    run systemctl restart "$s"
+    if [ "$s" = ask-my-model ] && [ -z "$DRY" ]; then alive || die "the bridge did not answer after the restart"; fi
+    note "ok $s"; echo "restarted $s"
+    [ "$s" = ask-my-model-quicktunnel ] && echo "the quick-tunnel address changes: run use-tunnel-address once it is up, then $(next_visual)"
+    true ;;
+  logs)
+    # a viewer reads the bridge's and the AI engine's logs only: the tunnel's may hold its
+    # secret token. For everyone, a token in any log line is shown as hidden.
+    w=${1:-bridge}
+    [ "$ROLE" != viewer ] || [ "$w" = bridge ] || [ "$w" = ollama ] || die "viewers can read the bridge's and the AI engine's logs only"
+    s=$(unit "$w") || exit 1
+    n=${2:-200}; [[ "$n" =~ ^[0-9]{1,4}$ ]] || die "lines must be a number"; [ "$n" -le 1000 ] || n=1000
+    if [ -n "$DRY" ]; then echo "would run: journalctl -u $s -n $n --no-pager -o short-iso (tokens hidden)"; exit 0; fi
+    journalctl -u "$s" -n "$n" --no-pager -o short-iso | hide_tokens ;;
+  admin-key)
+    k=$(sed -n 's/^ASKMYMODEL_SERVICE_ACCESS_KEY=//p' "$ENVF" 2>/dev/null | tail -1)
+    [ -n "$DRY" ] && { echo "would print the admin key"; exit 0; }
+    [ -n "$k" ] || die "no admin key in $ENVF"; note "read"; echo "$k" ;;
+  models)
+    model_lib list ;;
+  set-model)
+    m=${1:-}; [[ "$m" =~ $MODEL_RE ]] || die "not a model name: $m"; [ "$#" -le 1 ] || die "set-model takes one model name"
+    # only an approved model at its tested version (the model library)
+    if [ -z "$DRY" ] || [ -s "$BASE/config/test-tags.json" ]; then
+      case "$(model_lib can-switch "$m")" in
+        OK) ;;
+        IN-USE) die "$m answers questions already" ;;
+        NOT-APPROVED) die "$m is not in the model library (only tested models can be used)" ;;
+        NOT-CHAT) die "$m is the question search model, not one that answers questions" ;;
+        NOT-INSTALLED) die "$m is approved but not downloaded yet: download it first" ;;
+        OTHER-VERSION) die "the $m on this server is not the version Ask My Model tested (its publisher changed it since): it can't be used until a server update approves the new version" ;;
+        NO-LIBRARY) die "this server's model library is missing: install the server update again (Install update...)" ;;
+        OLLAMA-DOWN) die "the AI engine (Ollama) is not answering: restart it first (Restart... > AI engine)" ;;
+        *) die "could not check $m against the model library" ;;
+      esac
+    fi
+    before=$(chat_model)
+    set_env ASKMYMODEL_OLLAMA_MODEL "$m"; run systemctl restart ask-my-model
+    # the switch counts only when the bridge answers AND the model itself answers one word (a model
+    # too big for the memory fails here); a slow start gets 90 s; otherwise the model before is put back by itself.
+    # The model to switch back to is written only after a switch that worked (a failed one keeps the old record).
+    if [ -z "$DRY" ] && ! { alive_long && model_answers "$m"; }; then
+      set_env ASKMYMODEL_OLLAMA_MODEL "$before"; systemctl restart ask-my-model; alive_long
+      die "$m did not answer on this server (too little memory, or it failed to load): switched back to $before"
+    fi
+    [ -n "$DRY" ] || { printf '%s\n' "$before" > "$PREVF"; chmod 640 "$PREVF"; }
+    note "ok $before -> $m"; echo "the bridge now uses $m (switch back to $before at any time)" ;;
+  receive-definition)
+    # "Update report knowledge": the payload (at most 16 MB) is read here, then checked and written by the
+    # bridge's own script AS the bridge's account, into its own models folder only (scripts/receive-definition.js)
+    MODELS_HOME=$BASE/models
+    tmp=$(mktemp) || die "cannot make a temporary file"; trap 'rm -f "$tmp"' EXIT
+    head -c 16777217 > "$tmp"
+    size=$(stat -c %s "$tmp" 2>/dev/null || wc -c < "$tmp")
+    [ "$size" -gt 0 ] || die "no report knowledge was sent"
+    [ "$size" -le 16777216 ] || die "the report knowledge is too large (16 MB at most)"
+    if [ -n "$DRY" ]; then echo "would keep the report knowledge ($size bytes) in $MODELS_HOME as the bridge's account"; exit 0; fi
+    [ -d "$MODELS_HOME" ] && [ ! -L "$MODELS_HOME" ] || die "the models folder $MODELS_HOME is missing"
+    [ -f "$BASE/current/scripts/receive-definition.js" ] || die "this server's release is too old for this: install the server update first"
+    chmod 644 "$tmp"
+    set +e; out=$(runuser -u askmymodel -- timeout 60 "$NODE" "$BASE/current/scripts/receive-definition.js" --models "$MODELS_HOME" < "$tmp" 2>&1); rc=$?; set -e
+    out=$(printf '%s' "$out" | tr -cd '[:print:]\n' | head -c 600)
+    note "$( [ $rc = 0 ] && echo ok || echo "refused ($rc)" ) $(printf '%s' "$out" | head -1 | cut -c1-200)"
+    echo "$out"; exit $rc ;;
+  ai-settings)
+    # the two AI settings an admin may change from the panel, to these values only (nothing else is written)
+    [ "$#" -eq 2 ] || die "ai-settings takes a setting and a value: wait 45|75|120, ready 60m|4h|24h|always, together 1|2|3|4|6|8, or queue 2|4|6|8|10|12|16|20"
+    # the AI engine's questions side by side: its own drop-in file (read after the kit's override.conf, never
+    # rewritten by an update), the engine restarted; the one before comes back when the engine doesn't answer
+    if [ "$1" = together ]; then
+      case "$2" in 1|2|3|4|6|8) ;; *) die "not an allowed AI setting: together $2 (1|2|3|4|6|8)" ;; esac
+      if [ -n "$DRY" ]; then DROPDIR=$BASE/ollama.service.d; else DROPDIR=/etc/systemd/system/ollama.service.d; fi
+      f=$DROPDIR/askmymodel-parallel.conf
+      before=$(sed -n 's/^Environment="OLLAMA_NUM_PARALLEL=\([0-9]*\)"$/\1/p' "$f" 2>/dev/null | tail -1)
+      [ -n "$before" ] || before=$(sed -n 's/^Environment="OLLAMA_NUM_PARALLEL=\([0-9]*\)"$/\1/p' "$DROPDIR/override.conf" 2>/dev/null | tail -1)
+      [ "$before" = "$2" ] && { echo "already: together $2"; exit 0; }
+      mkdir -p "$DROPDIR"; [ -L "$f" ] && die "$f is a link: left as it is"
+      printf '# Ask My Model Control Panel: AI questions worked on side by side (ai-settings together)\n[Service]\nEnvironment="OLLAMA_NUM_PARALLEL=%s"\n' "$2" > "$f.new" && chmod 644 "$f.new" && mv -f "$f.new" "$f"
+      run systemctl daemon-reload; run systemctl restart ollama
+      if [ -z "$DRY" ]; then
+        ok=""; for i in $(seq 1 60); do curl -fsS --max-time 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && { ok=1; break; }; sleep 1; done
+        if [ -z "$ok" ]; then
+          if [ -n "$before" ]; then printf '# Ask My Model Control Panel: AI questions worked on side by side (ai-settings together)\n[Service]\nEnvironment="OLLAMA_NUM_PARALLEL=%s"\n' "$before" > "$f"; else rm -f "$f"; fi
+          systemctl daemon-reload; systemctl restart ollama
+          die "the AI engine did not answer with $2 at a time: the setting before was put back"
+        fi
+      fi
+      note "ok together $2"; echo "AI setting saved: together $2 (the AI engine was restarted)"; exit 0
+    fi
+    case "$1:$2" in
+      queue:2|queue:4|queue:6|queue:8|queue:10|queue:12|queue:16|queue:20) k=ASKMYMODEL_AI_QUEUE; v=$2; dflt=6 ;;
+      wait:45|wait:75|wait:120) k=ASKMYMODEL_PLANNER_TIMEOUT_MS; v=$(( $2 * 1000 )); dflt=75000 ;;
+      ready:60m|ready:4h|ready:24h) k=ASKMYMODEL_KEEP_ALIVE; v=$2; dflt=60m ;;
+      ready:always) k=ASKMYMODEL_KEEP_ALIVE; v=-1m; dflt=60m ;;
+      *) die "not an allowed AI setting: $1 $2 (wait 45|75|120, ready 60m|4h|24h|always, together 1|2|3|4|6|8, or queue 2|4|6|8|10|12|16|20)" ;;
+    esac
+    before=$(env_value "$k") || before=""; [ -n "$before" ] || before=$dflt
+    [ "$before" = "$v" ] && { echo "already: $1 $2"; exit 0; }
+    set_env "$k" "$v"; run systemctl restart ask-my-model
+    if [ -z "$DRY" ] && ! alive_long; then
+      set_env "$k" "$before"; systemctl restart ask-my-model; alive_long
+      die "the AI service did not answer with the new setting: the setting before was put back"
+    fi
+    note "ok $1 $2"; echo "AI setting saved: $1 $2" ;;
+  remove-model)
+    m=${1:-}; [[ "$m" =~ $MODEL_RE ]] || die "not a model name: $m"
+    [ "$#" -le 1 ] || [ "${2:-}" = previous-ok ] || die "remove-model takes a model name and, only for the model to switch back to, previous-ok"
+    [ "$#" -le 2 ] || die "remove-model takes at most two words"
+    r=$(model_lib can-remove "$m")
+    case "$r" in
+      "OK "*) name=${r#OK } ;;
+      "PREVIOUS "*) [ "${2:-}" = previous-ok ] || die "PREVIOUS: $m is the model to switch back to; remove it anyway?"; name=${r#PREVIOUS } ;;
+      IN-USE) die "$m answers questions now: switch to another model first" ;;
+      SEARCH) die "$m is the question search model: the AI needs it" ;;
+      NOT-INSTALLED) die "this server has no model called $m" ;;
+      OLLAMA-DOWN) die "the AI engine (Ollama) is not answering: nothing was removed" ;;
+      NO-LIBRARY) name=$m ;;   # (removing needs no approval list: the settings safety net below still applies)
+      *) die "could not check $m" ;;
+    esac
+    [[ "$name" =~ $MODEL_RE ]] || die "unexpected model name from Ollama"
+    # the safety net: never a model a ASKMYMODEL_*MODEL setting names, whatever the checks above read
+    t() { local s=$1; [[ "$s" == *:* ]] || s=$s:latest; printf '%s' "$s"; }
+    while read -r set; do [ -n "$set" ] || continue; [ "$(t "$set")" = "$(t "$name")" ] && die "$name is named in this server's settings (.env): it is in use"; done < <(named_in_settings)
+    run ollama rm "$name" >/dev/null || die "Ollama could not remove $name"
+    case "$r" in "PREVIOUS "*) run rm -f "$PREVF" ;; esac
+    note "ok $name"; echo "removed $name" ;;
+  upgrade-ollama)
+    if [ -n "$DRY" ]; then before=${ASKMYMODEL_TEST_OLLAMA_VERSION:-}; else before=$(ollama --version 2>/dev/null | grep -o '[0-9][0-9.]*' | head -1); fi
+    # the version the model library was tested with. no library or no version in it: stopped,
+    # never "the newest" by default; a newer engine already installed is kept (never downgraded), said so
+    want=$(model_lib engine)
+    [[ "$want" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]] || die "this server's model library is missing or names no tested AI engine version: install the server update again (Install update...)"
+    if [ -n "$before" ] && [ "$before" != "$want" ] && [ "$(printf '%s\n%s\n' "$want" "$before" | sort -V | tail -1)" = "$before" ]; then
+      note "kept $before (newer than the tested $want)"; echo "the AI engine $before is newer than the tested $want: kept as it is (nothing changed)"; exit 0
+    fi
+    [ "$before" = "$want" ] && { note "already $want"; echo "the AI engine is already the tested version $want"; exit 0; }
+    ILOG=/var/log/ask-my-model/ollama-install.log
+    if [ -n "$DRY" ]; then echo "would run: curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=$want sh"
+    else install -d -o root -g root -m 750 /var/log/ask-my-model; curl -fsSL --max-time 120 https://ollama.com/install.sh | OLLAMA_VERSION="$want" timeout 1800 sh >"$ILOG" 2>&1 || die "the Ollama installer failed: $(tail -1 "$ILOG")"; fi
+    run install -m 644 "$BASE/kit/systemd/ollama-override.conf" /etc/systemd/system/ollama.service.d/override.conf
+    run systemctl daemon-reload; run systemctl restart ollama
+    if [ -z "$DRY" ]; then for i in $(seq 1 30); do curl -fsS --max-time 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done; curl -fsS --max-time 10 http://127.0.0.1:11434/api/tags >/dev/null || die "Ollama did not start: journalctl -u ollama -n 50"; fi
+    after=$(ollama --version 2>/dev/null | grep -o '[0-9][0-9.]*' | head -1)
+    note "ok ${before:-?} -> ${after:-?}"; echo "Ollama ${before:-?} -> ${after:-?}" ;;
+  receive-kit)
+    sum=${1:-}; [[ "$sum" =~ $SHA_RE ]] || die "give the kit's sha256 (64 hex characters)"
+    in=$BASE/incoming; run mkdir -p "$in"; [ -n "$DRY" ] || chmod 700 "$in"
+    f=$in/kit-$sum.tar.gz
+    if [ -n "$DRY" ]; then echo "would read the kit from standard input into $f"; exit 0; fi
+    # (security) a file of its own per transfer: a second one with the same checksum, opened earlier, kept writing
+    # into the received kit after it was checked. Leftovers of cut-off transfers and updates go after a day
+    find "$in" -mindepth 1 -maxdepth 1 \( -name '*.part' -o -name '.recv.*' -o -name 'run.*' \) -mmin +1440 -exec rm -rf {} + 2>/dev/null
+    part=$(mktemp "$in/.recv.XXXXXX") || die "cannot write into $in"; trap 'rm -f "$part"' EXIT
+    head -c 524288000 > "$part" || die "could not read the kit"
+    got=$(sha256sum "$part" | cut -d' ' -f1)
+    [ "$got" = "$sum" ] || die "checksum differs (got $got): not installed"
+    mv -f "$part" "$f"
+    # only listed here: it is unpacked by update, after its signature is checked, from this same file
+    tar -tzf "$f" 2>/dev/null | grep -qx 'ask-my-model-server/update.sh' || { rm -f "$f"; die "the archive has no server kit inside"; }
+    ls -1t "$in"/kit-*.tar.gz 2>/dev/null | tail -n +4 | while read -r old; do rm -f "$old" "$old.sig"; done
+    note "ok $sum"; echo "received the kit ($sum)" ;;
+  receive-sig)
+    sum=${1:-}; [[ "$sum" =~ $SHA_RE ]] || die "give the kit's sha256 (64 hex characters)"
+    f=$BASE/incoming/kit-$sum.tar.gz.sig
+    if [ -n "$DRY" ]; then echo "would read the signature from standard input into $f"; exit 0; fi
+    [ -f "$BASE/incoming/kit-$sum.tar.gz" ] || die "receive the kit first (receive-kit $sum)"
+    head -c 4096 > "$f" || die "could not read the signature"
+    grep -q "BEGIN SSH SIGNATURE" "$f" || { rm -f "$f"; die "that is not an SSH signature"; }
+    note "ok $sum"; echo "received the signature for $sum" ;;
+  update)
+    sum=${1:-}; [[ "$sum" =~ $SHA_RE ]] || die "give the received kit's sha256"
+    f=$BASE/incoming/kit-$sum.tar.gz
+    [ -n "$DRY" ] || [ -f "$f" ] || die "no received kit with that checksum (receive-kit first)"
+    # (security) checked and unpacked from ONE private copy: nothing else has it open, so what was checked is
+    # what is installed (between the check and the unpacking, the received file could still be changed)
+    if [ -z "$DRY" ]; then
+      w=$(mktemp -d "$BASE/incoming/run.XXXXXX") || die "could not make a folder for the update"
+      trap 'rm -rf "$w"' EXIT
+      cp -- "$f" "$w/kit.tar.gz" || die "could not copy the received kit"
+      if [ -f "$f.sig" ]; then cp -- "$f.sig" "$w/kit.tar.gz.sig" || die "could not copy the kit's signature"; fi
+      f=$w/kit.tar.gz
+    fi
+    [ -n "$DRY" ] || [ "$(sha256sum "$f" | cut -d' ' -f1)" = "$sum" ] || die "the received kit changed since it was received: not installed"
+    # only kits signed with the approval key this server trusts: a stolen panel key can't install code of its own.
+    # (An administrator at the server's console may install an unsigned kit while no key is trusted; the panel never.)
+    if [ -f "$SIGNERS" ]; then
+      if [ -n "$DRY" ]; then echo "would verify the kit's signature with $SIGNERS"; else
+        [ -f "$f.sig" ] || die "the kit has no signature (receive-sig $sum)"
+        ssh-keygen -Y verify -f "$SIGNERS" -I askmymodel-kit -n askmymodel-kit -s "$f.sig" < "$f" >/dev/null 2>&1 \
+          || die "the kit's signature is not valid for the trusted approval key: not installed"
+      fi
+    elif [ "${SUDO_USER:-}" = askadmin ]; then die "this server trusts no kit-signing key yet (panel-access.sh --kit-key): the panel can't install kits"
+    else echo "warning: no kit-signing key is trusted yet; installing an unsigned kit as $(id -un) at the console"; fi
+    # unpacked only now, from the same file whose signature was just checked, into a new root-only folder
+    if [ -n "$DRY" ]; then echo "would unpack the checked kit into a new folder and run its update.sh"; exit 0; fi
+    tar -xzf "$f" -C "$w" --no-same-owner --no-same-permissions || die "not a kit archive"
+    k=$w/ask-my-model-server
+    [ -f "$k/update.sh" ] && [ -f "$k/bridge/server.js" ] || die "the archive has no server kit inside"
+    # the panel never goes back to an older release this way (Go back does that, on purpose)
+    new=$(sed -n 's/.*"version": *"\([0-9][0-9.]*\)".*/\1/p' "$k/VERSION.json" 2>/dev/null | head -1)
+    cur=$(basename "$(readlink -f "$BASE/current" 2>/dev/null)" | grep -o '^[0-9][0-9.]*' || true)
+    if [ "${SUDO_USER:-}" = askadmin ] && [ -n "$new" ] && [ -n "$cur" ] && [ "$new" != "$cur" ] && [ "$(printf '%s\n%s\n' "$new" "$cur" | sort -V | head -1)" = "$new" ]; then
+      die "this kit ($new) is older than the installed release ($cur): not installed (use Go back to return to the release before)"
+    fi
+    bash "$k/update.sh"; rc=$?
+    [ "$rc" = 0 ] && { note "ok $sum ${new:-}"; install -o root -g root -m 755 "$k/askmymodel-admin" "$SELF"; } || die "update.sh ended with $rc (it goes back by itself when the new release doesn't answer)" ;;
+  rollback)
+    run "$BASE/kit/update.sh" --rollback && note ok || die "rollback failed" ;;
+  backup)
+    run "$BASE/kit/backup.sh" && note ok || die "backup failed" ;;
+  ai-provider)
+    # the cloud AI and its model (and an address for openai-compatible): only allowed shapes; written to .env
+    # (the bridge's own account reads it); the bridge restarts only when the cloud AI is in use now
+    [ "$#" -ge 2 ] && [ "$#" -le 3 ] || die "ai-provider takes: groq|gemini|grok|openai-compatible <model> [https://address]"
+    case "$AI_PROVIDERS" in *" $1 "*) ;; *) die "not a provider: $1 (groq, gemini, grok or openai-compatible)" ;; esac
+    [[ "$2" =~ $AI_MODEL_RE ]] || die "not a model name: letters, digits and . _ : / - only, at most 100"
+    addr=${3:-}
+    [ -z "$addr" ] || [[ "$addr" =~ $AI_URL_RE ]] || die "the address must be https://host[/path] (no user name, query or spaces)"
+    [ "$1" = openai-compatible ] && [ -z "$addr" ] && die "openai-compatible needs the provider's https address (its API root, e.g. https://host/v1)"
+    ai_lock
+    p0=$(ai_value ASKMYMODEL_AI_PROVIDER groq); m0=$(ai_value ASKMYMODEL_AI_MODEL ''); a0=$(ai_value ASKMYMODEL_AI_BASE_URL '')
+    engine=$(ai_value ASKMYMODEL_AI_ENGINE local)
+    k0=$(env_value ASKMYMODEL_AI_API_KEY) || k0=""; for0=$(env_value ASKMYMODEL_AI_KEY_FOR) || for0=""; [ -n "$for0" ] || for0=$(ai_target "$p0" "$a0")
+    keep=""; [ -n "$k0" ] && [ "$for0" = "$(ai_target "$1" "$addr")" ] && keep=1
+    # the cloud in use and the key kept: the new setting is TRIED first (never saved before it works)
+    if [ "$engine" = api ] && [ -n "$keep" ]; then
+      out=$(ai_test "ASKMYMODEL_AI_PROVIDER=$1" "ASKMYMODEL_AI_MODEL=$2" "ASKMYMODEL_AI_BASE_URL=$addr" "ASKMYMODEL_AI_KEY_FOR=$for0"); rc=$?
+      [ "$rc" = 0 ] || die "the cloud AI did not work with $1 $2, so the setting before stays: $(printf '%s' "$out" | tr -cd '[:print:]' | cut -c1-300)"
+    fi
+    set_env ASKMYMODEL_AI_PROVIDER "$1"; set_env ASKMYMODEL_AI_MODEL "$2"; set_env ASKMYMODEL_AI_BASE_URL "$addr"
+    # (a key saved before 2.2.46 is bound now, to the provider and host it is kept for)
+    [ -n "$keep" ] && [ -z "$(env_value ASKMYMODEL_AI_KEY_FOR)" ] && set_env ASKMYMODEL_AI_KEY_FOR "$for0"
+    ai_change provider "$1 $2${addr:+ $addr}"
+    # a saved key belongs to its provider and host: another one never gets it (it is removed)
+    if [ -n "$k0" ] && [ -z "$keep" ]; then
+      set_env ASKMYMODEL_AI_API_KEY ""; set_env ASKMYMODEL_AI_KEY_FOR ""; ai_change "key removed" "id $(key_id "$k0") (another provider or address)"
+      echo "The saved key (key ID $(key_id "$k0")) was for ${for0%%|*}: it was removed. Give the key for $1 (ai-key set)."
+      if [ "$engine" = api ]; then set_env ASKMYMODEL_AI_ENGINE local; ai_change switched "local (the key was removed)"; run systemctl restart ask-my-model; [ -n "$DRY" ] || alive_long || true; echo "the local AI plans the questions again"; fi
+    elif [ "$engine" = api ]; then
+      run systemctl restart ask-my-model
+      if [ -z "$DRY" ] && ! alive_long; then
+        set_env ASKMYMODEL_AI_PROVIDER "$p0"; set_env ASKMYMODEL_AI_MODEL "$m0"; set_env ASKMYMODEL_AI_BASE_URL "$a0"; ai_change provider "$p0 $m0${a0:+ $a0} (back: no answer)"
+        systemctl restart ask-my-model; alive_long; die "the AI service did not answer after the change: the setting before was put back"
+      fi
+    fi
+    note "ok $1 $2${addr:+ $addr}"; echo "cloud AI: $1, model $2${addr:+, at $addr}$([ "$engine" = api ] && [ -n "$(env_value ASKMYMODEL_AI_API_KEY)" ] && echo " (tested: in use now)" || echo " (test it with ai-test before switching to it)")" ;;
+  ai-key)
+    # the API key from standard input only (an argument could be seen in the process list); one line, only
+    # key characters; never echoed, never in the action log. "clear" also switches back to the local AI.
+    [ "$#" -eq 1 ] || die "ai-key takes: set (the key on standard input) or clear"
+    case "$1" in
+      set)
+        ai_lock
+        # a key that does not arrive within 30 s is refused (never a cut-off part of one)
+        key=""; rs=0; IFS= read -r -t 30 -n 400 key || rs=$?
+        [ "$rs" -gt 128 ] && { key=""; die "no key arrived within 30 seconds: nothing was changed"; }
+        # only the line's own ending is taken off: a carriage return inside a key is refused, not removed
+        key=${key%$'\r'}; key=$(printf '%s' "$key" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+        [[ "$key" =~ $AI_KEY_RE ]] && [ "${#key}" -ge 8 ] && [ "${#key}" -le 300 ] || { key=""; die "that is not an API key (one line of 8 to 300 letters, digits or . _ ~ + / = : -)"; }
+        k0=$(env_value ASKMYMODEL_AI_API_KEY) || k0=""
+        oldid=$(key_id "$k0"); newid=$(key_id "$key"); k0=""
+        tgt=$(ai_target "$(ai_value ASKMYMODEL_AI_PROVIDER groq)" "$(ai_value ASKMYMODEL_AI_BASE_URL '')")
+        if [ "$(ai_value ASKMYMODEL_AI_ENGINE local)" = api ]; then
+          # the cloud is in use: the new key is TRIED first, never saved before it works (the key
+          # before stays as it is if the test fails, or if this is cut off half-way)
+          out=$(ai_test "ASKMYMODEL_AI_API_KEY=$key" "ASKMYMODEL_AI_KEY_FOR=$tgt"); rc=$?
+          [ "$rc" = 0 ] || { key=""; die "the new key did not work, so the key before stays (key ID ${oldid:-none}): $(printf '%s' "$out" | tr -cd '[:print:]' | cut -c1-300)"; }
+          set_env ASKMYMODEL_AI_API_KEY "$key"; key=""; set_env ASKMYMODEL_AI_KEY_FOR "$tgt"
+          ai_change "key set" "id $newid${oldid:+ replaced $oldid}"
+          run systemctl restart ask-my-model; [ -n "$DRY" ] || alive_long || die "the AI service did not answer after the change"
+        else set_env ASKMYMODEL_AI_API_KEY "$key"; key=""; set_env ASKMYMODEL_AI_KEY_FOR "$tgt"; ai_change "key set" "id $newid${oldid:+ replaced $oldid}"; fi
+        note "ok set (key id $newid${oldid:+, replaced $oldid}; key not logged)"
+        echo "API key saved on the server (key ID $newid; never shown again)."
+        [ -z "$oldid" ] || [ "$oldid" = "$newid" ] || echo "The old key (key ID $oldid) was removed from the server."
+        echo "Check it with ai-test." ;;
+      clear)
+        ai_lock
+        oldid=$(key_id "$(env_value ASKMYMODEL_AI_API_KEY)")
+        [ -n "$oldid" ] || { echo "no API key is saved on the server"; exit 0; }
+        set_env ASKMYMODEL_AI_API_KEY ""; set_env ASKMYMODEL_AI_KEY_FOR ""
+        ai_change "key removed" "id $oldid"
+        if [ "$(ai_value ASKMYMODEL_AI_ENGINE local)" = api ]; then set_env ASKMYMODEL_AI_ENGINE local; ai_change switched "local (the key was removed)"; run systemctl restart ask-my-model; [ -n "$DRY" ] || alive_long || true; echo "the local AI plans the questions again"; fi
+        note "ok clear (key id $oldid)"; echo "API key removed from the server (key ID $oldid)" ;;
+      *) die "ai-key takes: set or clear" ;;
+    esac ;;
+  ai-test)
+    out=$(ai_test); rc=$?
+    note "$([ "$rc" = 0 ] && echo ok || echo failed) test"; echo "$out"; [ "$rc" = 0 ] || exit 3 ;;
+  ai-profiles)
+    # the saved cloud AIs, for admins and viewers: never a key, only its ID
+    # the one-time move of a key saved before 2.2.48 runs under the settings lock, like every other change
+    if [ "$ROLE" != viewer ] && [ ! -f "$PROFF" ]; then ai_lock; prof_migrate; fi
+    act=$(in_use_profile)
+    prof_lines | while IFS=$'\t' read -r id n p m a k c w; do
+      printf 'profile: %s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$(printf '%s' "$n" | base64 -d 2>/dev/null | tr -cd 'A-Za-z0-9 ._()-' | cut -c1-40)" "$p" "$m" "$a" "$(key_id "$k")" "$([ "$id" = "$act" ] && echo 1 || echo 0)" "$c" "$w"
+    done
+    echo "in_use: ${act:-local}"
+    echo "engine: $(ai_value ASKMYMODEL_AI_ENGINE local)" ;;
+  ai-profile-add)
+    ai_lock; prof_migrate; prof_read
+    [ -n "$P_KEY" ] || die "give the API key (the last line)"
+    [ "$(prof_lines | wc -l)" -lt 20 ] || { P_KEY=""; die "20 cloud AIs are saved: delete one first"; }
+    ! name_taken "$P_NAME" || { P_KEY=""; die "a saved cloud AI is already called $P_NAME"; }
+    id=p$(head -c 3 /dev/urandom | od -An -tx1 | tr -d ' \n')
+    { prof_lines; printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$(printf '%s' "$P_NAME" | base64 -w0)" "$P_PROV" "$P_MODEL" "${P_ADDR:--}" "$P_KEY" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(prof_who)"; } | prof_write || exit 1
+    kid=$(key_id "$P_KEY"); P_KEY=""
+    ai_change "profile added" "$P_PROV $P_MODEL key $kid"
+    note "ok $id $P_PROV $P_MODEL (key id $kid; key not logged)"; echo "saved: $id ($P_PROV, $P_MODEL, key ID $kid). Use it with: ai-profile-use $id" ;;
+  ai-profile-edit)
+    [ "$#" -eq 1 ] && [[ "$1" =~ ^p[0-9a-f]{6}$ ]] || die "ai-profile-edit takes the saved cloud AI's id (p + 6 letters/digits)"
+    ai_lock; prof_migrate
+    old=$(prof_get "$1"); [ -n "$old" ] || die "no saved cloud AI $1"
+    prof_read
+    ! name_taken "$P_NAME" "$1" || { P_KEY=""; die "a saved cloud AI is already called $P_NAME"; }
+    IFS=$'\t' read -r _ _ op _ oa ok oc ow <<< "$old"; [ "$oa" = - ] && oa=""
+    if [ -z "$P_KEY" ]; then
+      [ "$(ai_target "$op" "$oa")" = "$(ai_target "$P_PROV" "$P_ADDR")" ] || { ok=""; die "another AI or address needs its own key (the last line)"; }
+      P_KEY=$ok
+    fi
+    ok=""
+    new=$(printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' "$1" "$(printf '%s' "$P_NAME" | base64 -w0)" "$P_PROV" "$P_MODEL" "${P_ADDR:--}" "$P_KEY" "$oc" "$ow")
+    kid=$(key_id "$P_KEY"); P_KEY=""
+    # the one in use: tried first and applied (or nothing changes)
+    if [ "$(in_use_profile)" = "$1" ]; then prof_apply "$new"; fi
+    # the line holds the key: built here in bash, never passed to a program as a word (ps could see it)
+    while IFS= read -r l; do if [ "${l%%$'\t'*}" = "$1" ]; then printf '%s\n' "$new"; else printf '%s\n' "$l"; fi; done < <(prof_lines) | prof_write || exit 1; new=""
+    ai_change "profile changed" "$P_PROV $P_MODEL key $kid"
+    note "ok $1 $P_PROV $P_MODEL (key id $kid)"; echo "changed: $1 ($P_PROV, $P_MODEL, key ID $kid)" ;;
+  ai-profile-delete)
+    [ "$#" -eq 1 ] && [[ "$1" =~ ^p[0-9a-f]{6}$ ]] || die "ai-profile-delete takes the saved cloud AI's id"
+    ai_lock; prof_migrate
+    old=$(prof_get "$1"); [ -n "$old" ] || die "no saved cloud AI $1"
+    ok=$(printf '%s' "$old" | cut -f6); kid=$(key_id "$ok"); old=""
+    ek=$(env_value ASKMYMODEL_AI_API_KEY || true); ep=$(env_value ASKMYMODEL_AI_PROFILE || true)
+    # its key leaves the settings too whenever it is there: in use, or kept while the local AI plans
+    if [ "$(in_use_profile)" = "$1" ] || { [ -n "$ek" ] && [ "$ek" = "$ok" ]; } || [ "$ep" = "$1" ]; then
+      if [ "$(ai_value ASKMYMODEL_AI_ENGINE local)" = api ]; then prof_to_local
+      else set_env ASKMYMODEL_AI_API_KEY ""; set_env ASKMYMODEL_AI_KEY_FOR ""; set_env ASKMYMODEL_AI_PROFILE ""; ai_change "key removed" "id $kid"; fi
+    fi
+    ok=""; ek=""
+    prof_lines | awk -F'\t' -v id="$1" '$1 != id' | prof_write || exit 1
+    ai_change "profile removed" "key $kid"
+    note "ok $1 (key id $kid)"; echo "deleted: $1 (key ID $kid)" ;;
+  ai-profile-use)
+    [ "$#" -eq 1 ] && [[ "$1" =~ ^p[0-9a-f]{6}$ ]] || die "ai-profile-use takes the saved cloud AI's id"
+    ai_lock; prof_migrate
+    line=$(prof_get "$1"); [ -n "$line" ] || die "no saved cloud AI $1"
+    [ "$(in_use_profile)" = "$1" ] && { line=""; echo "already in use: $1"; exit 0; }
+    prof_apply "$line"; line=""
+    note "ok $1"; echo "in use: $1 ($(ai_value ASKMYMODEL_AI_PROVIDER groq), $(ai_value ASKMYMODEL_AI_MODEL ''))" ;;
+  upgrade-node)
+    # the newest release of the approved line, side by side (node-runtime.sh); the AI service restarted on it;
+    # if it doesn't answer, the Node.js before comes back and the AI service restarts on that
+    [ -f "$BASE/kit/node-runtime.sh" ] && [ -f "$BASE/kit/node-version" ] || die "this server's kit has no Node.js manager yet: install the server update first"
+    before=$(bash "$BASE/kit/node-runtime.sh" version 2>/dev/null | head -1)
+    if [ -n "$DRY" ]; then echo "would run: node-runtime.sh upgrade"; echo "would run: systemctl restart ask-my-model"; note "ok (dry)"; exit 0; fi
+    out=$(bash "$BASE/kit/node-runtime.sh" upgrade 2>&1) || die "Node.js was not upgraded: $(printf '%s' "$out" | tr -cd '[:print:]' | cut -c1-300)"
+    after=$(bash "$BASE/kit/node-runtime.sh" version 2>/dev/null | head -1)
+    bash "$BASE/kit/node-runtime.sh" link >/dev/null || true
+    if [ "$before" = "$after" ]; then note "ok already $after"; echo "already the newest of the approved line: Node.js $after"; exit 0; fi
+    systemctl restart ask-my-model
+    if ! alive_long; then
+      bash "$BASE/kit/node-runtime.sh" rollback >/dev/null 2>&1; systemctl restart ask-my-model; alive_long
+      die "the AI service did not answer on Node.js $after: back to $before"
+    fi
+    note "ok $before -> $after"; echo "Node.js $before -> $after (the AI service runs on it now)" ;;
+  ai-engine)
+    # local or api; api only after a test call works (a wrong key or model never reaches the viewers)
+    [ "$#" -eq 1 ] || die "ai-engine takes one word: local or api"
+    case "$1" in local|api) ;; *) die "ai-engine is local or api" ;; esac
+    ai_lock
+    before=$(ai_value ASKMYMODEL_AI_ENGINE local)
+    [ "$before" = "$1" ] && { echo "already: $1"; exit 0; }
+    if [ "$1" = api ]; then
+      [ -n "$(ai_value ASKMYMODEL_AI_MODEL '')" ] || die "name the cloud AI and its model first (ai-provider)"
+      [ -n "$(env_value ASKMYMODEL_AI_API_KEY)" ] || die "give the cloud AI's API key first (ai-key set)"
+      out=$(ai_test); rc=$?
+      [ "$rc" = 0 ] || die "the cloud AI did not work, so the local AI stays: $(printf '%s' "$out" | tr -cd '[:print:]' | cut -c1-300)"
+    fi
+    set_env ASKMYMODEL_AI_ENGINE "$1"; run systemctl restart ask-my-model
+    if [ -z "$DRY" ] && ! alive_long; then
+      set_env ASKMYMODEL_AI_ENGINE "$before"; systemctl restart ask-my-model; alive_long
+      die "the AI service did not answer with the new setting: the setting before was put back"
+    fi
+    ai_change switched "$([ "$1" = api ] && echo "cloud ($(ai_value ASKMYMODEL_AI_PROVIDER groq) $(ai_value ASKMYMODEL_AI_MODEL ''))" || echo local)"
+    note "ok $1"; echo "AI in use: $([ "$1" = api ] && echo "cloud AI ($(ai_value ASKMYMODEL_AI_PROVIDER groq), $(ai_value ASKMYMODEL_AI_MODEL ''))" || echo "the local AI on this server")" ;;
+  visual-mode)
+    # one word, one of two values; root writes it beside .env (the bridge's account may read, not change it)
+    [ "$#" -eq 1 ] || die "visual-mode takes one word: stamped or address"
+    case "$1" in stamped|address) ;; *) die "visual-mode is stamped or address" ;; esac
+    [ "$(visual_mode)" = "$1" ] && [ -s "$VISUALF" ] && { echo "already: $1"; exit 0; }
+    if [ -n "$DRY" ]; then printf '%s\n' "$1" > "$VISUALF"; else printf '%s\n' "$1" > "$VISUALF.new" && chown root:root "$VISUALF.new" && chmod 644 "$VISUALF.new" && mv -f "$VISUALF.new" "$VISUALF" || die "could not keep the setting"; fi
+    note "ok $1"; echo "visual in use: $1 ($( [ "$1" = address ] && echo "Ask My Model: the address is typed in its Format pane" || echo "Ask My Model (Service): Prepare visual builds the address in"))" ;;
+esac

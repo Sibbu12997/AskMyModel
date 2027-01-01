@@ -1,0 +1,46 @@
+AI settings... -> #/ai-settings/ai-settings
+AI visual -> #/box
+Activity -> #/panel-tour/p-users
+Add and remove people, step by step -> #/panel-people
+Admin's PC Ask My Model Server Panel -> #/panel-tour
+Ask My Model service reads the question, builds the query, writes the answer -> #/question-life
+By hand -> #/teach
+Can the AI change or delete something? -> #/plan-query/plan-query
+Change it in the panel -> #/ai-settings/ai-settings
+Does business data go to an AI company? -> #/data-flow/data-flow
+Does the AI see our data? -> #/data-flow/data-flow
+Each button, with numbers -> #/ai-settings/ai-settings
+Each button, with numbers -> #/panel-first/panel-first
+Each field, with numbers -> #/address/address
+Each field, with numbers -> #/panel-first/panel-first
+Each setting, with numbers -> #/ai-settings/ai-settings
+Each step, with numbers -> #/panel-people
+Find a button in the Server Panel -> #/panel-where
+Install the same kit -> #/server-install
+Make a new approval key -> #/locked-out/x-forgotten
+Person in Power BI the Ask My Model box in a report -> #/box
+Power BI the published report and its data -> #/report-access
+Put the question box in a report -> #/visual-choose
+Reports > Visual for Power BI > Visual address > Copy -> #/visual-get/visual-get
+Security -> #/panel-tour/p-address
+Step by step, with numbers -> #/panel-people
+Takes Ask My Model off the server -> #/remove
+The picture with numbers -> #/logs/logs
+The user guide shows how -> #/sign-in
+Updates -> #/panel-tour/p-updates
+What happens when the server is down? -> #/sec-fail
+What is written to the disk? -> #/data-flow/data-flow
+What must be reachable from the internet? -> #/sec-network
+What stands in it -> #/panel-tour/p-bell
+Which part, with numbers -> #/nobody
+add them again -> #/panel-people
+first admin -> #/panel-first/panel-first
+give it one later -> #/address
+import the new visual -> #/visual-import
+needs the new address -> #/change-address
+nightly backup -> #/backup/backup
+see the warning there -> #/sec-access/sec-access
+send that file to your support contact -> #/get-help
+test it -> #/visual-check
+the first-admin command -> #/panel-first/panel-first
+the next step -> #/server-copy

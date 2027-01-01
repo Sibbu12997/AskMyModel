@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ask My Model behind IIS (needs URL Rewrite + Application Request Routing; see README.txt). 3220 = ASKMYMODEL_PORT. -->
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+        <rule name="Ask My Model admin pages stay on the server" stopProcessing="true">
+          <match url="^api/admin" />
+          <action type="CustomResponse" statusCode="403" statusReason="Forbidden" statusDescription="Forbidden" />
+        </rule>
+        <rule name="Ask My Model" stopProcessing="true">
+          <match url="(.*)" />
+          <serverVariables>
+            <set name="HTTP_CF_CONNECTING_IP" value="" />
+          </serverVariables>
+          <action type="Rewrite" url="http://127.0.0.1:3220/{R:1}" />
+        </rule>
+      </rules>
+    </rewrite>
+    <security>
+      <requestFiltering>
+        <requestLimits maxAllowedContentLength="2097152" />
+      </requestFiltering>
+    </security>
+    <httpErrors existingResponse="PassThrough" />
+  </system.webServer>
+</configuration>

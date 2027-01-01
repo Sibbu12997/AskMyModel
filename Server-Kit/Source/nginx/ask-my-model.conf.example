@@ -1,0 +1,30 @@
+# The OWN WEB SERVER address with Nginx instead of Apache (same meaning as apache/ask-my-model.conf.example).
+# The Server Panel prints these settings for any address: Change address... > Your own domain, "Settings for your IT" > Show...
+# (or at the server: sudo askmymodel-admin web-settings https://<name> nginx).
+#   sudo cp ask-my-model.conf.example /etc/nginx/sites-available/ask-my-model   (edit the name and the paths)
+#   sudo ln -s ../sites-available/ask-my-model /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx
+# Then switch to it from the Server Panel (Change address... > Your own domain).
+server {
+    listen 80;
+    server_name ai.example.com;
+    return 301 https://$host$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name ai.example.com;
+    ssl_certificate     /path/to/fullchain.crt;
+    ssl_certificate_key /path/to/private.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    client_max_body_size 2m;
+    # the bridge's admin pages never answer from outside
+    location /api/admin { return 403; }
+    location / {
+        proxy_pass http://127.0.0.1:3220;
+        proxy_set_header Host $host;
+        # the viewer's address, for the bridge's per-viewer limits (it reads the LAST entry)
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # never pass a CF-Connecting-IP a client typed
+        proxy_set_header CF-Connecting-IP "";
+        proxy_read_timeout 130s;
+    }
+}

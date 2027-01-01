@@ -1,0 +1,37 @@
+{
+  "_about": "Ask My Model model library (16 Dec 2026): the AI models an Ask My Model server may use, each at the exact version (digest) that passed Ask My Model's tests. Shipped in the server kit, never edited on a server. The Server Panel downloads, switches to and keeps only these; the server refuses any other. A model is added only after the real-AI question tests (Maintenance/AI-Tests); 'tested' says what they gave. engine = the AI engine (Ollama) version the models were tested with.",
+  "engine": { "ollama": "0.40.22" },
+  "models": [
+    {
+      "name": "qwen2.5:3b-instruct",
+      "role": "chat",
+      "default": false,
+      "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "sizeBytes": 1929912432,
+      "licence": "Qwen Research License (research and evaluation use)",
+      "tested": "17 Dec 2026: 169 of 178 questions right on five reports + general questions, 7 asked back, 2 wrong (the same Hinglish question twice, fixed in the code since); about 12 s per answer on a 12-thread PC. 29 Dec 2026: 64 of 100 held-out questions right, 21 wrong. For research and evaluation only"
+    },
+    {
+      "name": "qwen3:4b-instruct",
+      "role": "chat",
+      "default": true,
+      "digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+      "sizeBytes": 2497293803,
+      "licence": "Apache 2.0",
+      "tested": "17 Dec 2026: the 29 questions that need the AI, 27 right, 0 wrong, 1 asked back, 1 stopped by low memory on the test PC; slower than qwen2.5:3b and needs about 1 GB more memory. 29 Dec 2026: 66 of 100 held-out questions right, 16 wrong. Standard for new installations from kit 2.2.63: its licence allows business use"
+    },
+    {
+      "name": "nomic-embed-text:latest",
+      "role": "embed",
+      "default": true,
+      "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "sizeBytes": 274302450,
+      "licence": "Apache 2.0",
+      "docPrefix": "search_document: ",
+      "queryPrefix": "search_query: ",
+      "strongMatch": 0.74,
+      "strongMatchWhy": "23 Dec 2026: 256 questions about things two reports do not have reached 0.72 at most; 0.74 and more were real ways of asking for a figure",
+      "tested": "question search (figures and lists of a report): used since 3 Dec 2026"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Locally managed named tunnel (only if you don't use the dashboard way in README.txt).
+#   cloudflared tunnel login                       (opens a link; pick your domain)
+#   cloudflared tunnel create ask-my-model
+#   cloudflared tunnel route dns ask-my-model ask-my-model.<your-domain>
+#   sudo mkdir -p /etc/cloudflared && sudo cp this file /etc/cloudflared/config.yml (edit the two <...>)
+#   sudo cp ~/.cloudflared/<TUNNEL-ID>.json /etc/cloudflared/ && sudo chmod 600 /etc/cloudflared/<TUNNEL-ID>.json
+#   sudo cloudflared service install
+tunnel: <TUNNEL-ID>
+credentials-file: /etc/cloudflared/<TUNNEL-ID>.json
+ingress:
+  - hostname: ask-my-model.<your-domain>
+    service: http://127.0.0.1:3220
+    originRequest:
+      connectTimeout: 10s
+  - service: http_status:404

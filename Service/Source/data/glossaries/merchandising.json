@@ -1,0 +1,152 @@
+{
+  "_readme": "Business words of merchandising: share of shelf, shelf agreements, out of stock, surveys. A glossary is used only for a report whose model has most of the names it mentions. For another report, copy the file, change the names after \"the measure\" and \"the column\", and keep the words people use.",
+  "context": "a company's merchandising team: the shelf space of the company's own brand against competitor brands in outlets (SOS = share of shelf), shelf length agreed with outlets in long-term agreements (LTA), and must selling list (MSL) items found out of stock (OOS) on visits",
+  "primaryMeasure": "Company SOS Share %",
+  "terms": [
+    {
+      "term": "share of shelf / SOS / SOS % / shelf share / company share / company share of shelf / company sos / company sos % / our share / our share of shelf / own brand share / own share / share of shelf %",
+      "means": "the measure Company SOS Share % (share of shelf (SOS): the company's own-brand shelf length as a % of all brands' shelf length)"
+    },
+    {
+      "term": "competitor share / competitor share of shelf / competitor sos / competitor sos % / competitors share / competition share",
+      "means": "the measure Competitor SOS % (all competitor brands' shelf length as a % of all brands' shelf length)"
+    },
+    {
+      "term": "company shelf length / our shelf length / own brand shelf length / company shelf space / our shelf space / actual shelf length / actual sos",
+      "means": "the measure Actual SOS (the company's own-brand shelf length)"
+    },
+    {
+      "term": "total shelf length / total shelf / total sos / total shelf space / shelf length / shelf space",
+      "means": "the measure Total SOS (shelf length of all brands)"
+    },
+    {
+      "term": "competitor shelf length / competitors shelf length / other brands shelf length / other sos / competitor shelf space",
+      "means": "the measure Other SOS (shelf length of all competitor brands)"
+    },
+    {
+      "term": "lta compliance / lta / lta % / lta compliance % / agreement compliance / contract compliance / shelf agreement compliance",
+      "means": "the measure LTA Compliance % (company shelf length against the shelf length agreed in the LTA)"
+    },
+    {
+      "term": "agreed shelf length / lta agreed shelf / lta agreed sos / allocated shelf / allocated length / lta target / agreed shelf",
+      "means": "the measure LTA Agreed SOS (Surveyed Cust)"
+    },
+    {
+      "term": "out of stock % / oos % / oos / oos rate / out of stock rate / stock out rate / stockout rate / oos percentage",
+      "means": "the measure OOS % (out-of-stock (OOS) items as a % of must selling list (MSL) items checked)"
+    },
+    {
+      "term": "out of stock items / oos items / items out of stock / stock outs / stockouts / out of stock count / out of stock",
+      "means": "the measure OOS Items"
+    },
+    {
+      "term": "msl items / msl / must selling list / must sell list / must selling items / must sell items / msl list / must stock items / items checked",
+      "means": "the measure MSL Items (items on the must selling list (MSL) checked on visits)"
+    },
+    {
+      "term": "oos % latest date / out of stock on latest date / latest out of stock",
+      "means": "the measure OOS % Latest Date"
+    },
+    {
+      "term": "availability / on shelf availability / osa / availability % / in stock %",
+      "means": "the measure Availability on Latest Date (1 minus the out-of-stock % on the latest survey date)"
+    },
+    {
+      "term": "surveyed outlets % / % surveyed outlets / survey coverage / coverage % / outlet coverage / surveyed outlet %",
+      "means": "the measure % Surveyed Outlet (surveyed active outlets as a % of active outlets)"
+    },
+    {
+      "term": "surveyed customers / surveyed outlets / customers surveyed / outlets surveyed / customers were surveyed / outlets were surveyed / number of surveyed customers / outlets checked",
+      "means": "the measure No of Surveyed Customer"
+    },
+    {
+      "term": "active customers / active outlets / number of active customers",
+      "means": "the measure Active Customers"
+    },
+    {
+      "term": "sos customers / sos active customers / customers with shelf checks / outlets with shelf checks",
+      "means": "the measure SOS Active Customers"
+    },
+    {
+      "term": "average shelf length per day / avg shelf length per day / average length per day / avg actual length per day",
+      "means": "the measure Avg Actual Length per Day"
+    },
+    {
+      "term": "brand / brands",
+      "means": "the column shareofshelfdetail[SOSItemName]"
+    },
+    {
+      "term": "product category / category / sos category",
+      "means": "the column shareofshelfdetail[SOSItemGroupName]"
+    },
+    {
+      "term": "sub channel / outlet category / customer category / outlet type",
+      "means": "the column Categorymaster[categoryname]"
+    },
+    {
+      "term": "outlet / customer / shop / store",
+      "means": "the column Customermaster[customername]"
+    }
+  ],
+  "displayNames": {
+    "Company SOS Share %": "Company share of shelf",
+    "Competitor SOS %": "Competitor share of shelf",
+    "Actual SOS": "Company shelf length",
+    "Total SOS": "Total shelf length",
+    "Other SOS": "Competitor shelf length",
+    "LTA Compliance %": "LTA compliance",
+    "LTA Agreed SOS (Surveyed Cust)": "LTA agreed shelf length",
+    "OOS %": "Out-of-stock (OOS) %",
+    "OOS Items": "Out-of-stock (OOS) items",
+    "MSL Items": "Must selling list (MSL) items",
+    "OOS % Latest Date": "Out-of-stock (OOS) % on the latest survey day",
+    "Availability on Latest Date": "Availability on the latest date",
+    "% Surveyed Outlet": "Surveyed outlets %",
+    "No of Surveyed Customer": "Surveyed outlets",
+    "Active Customers": "Active outlets",
+    "SOS Active Customers": "Outlets with shelf checks",
+    "Avg Actual Length per Day": "Average shelf length per day"
+  },
+  "nouns": {
+    "brand": "shareofshelfdetail[SOSItemName]",
+    "category": "shareofshelfdetail[SOSItemGroupName]",
+    "product category": "shareofshelfdetail[SOSItemGroupName]",
+    "sub channel": "Categorymaster[categoryname]",
+    "outlet category": "Categorymaster[categoryname]",
+    "customer category": "Categorymaster[categoryname]",
+    "outlet type": "Categorymaster[categoryname]",
+    "channel": "Channelmaster[channelname]",
+    "customer group": "Customermaster[alphanumattribute3]",
+    "customer": "Customermaster[customername]",
+    "outlet": "Customermaster[customername]",
+    "shop": "Customermaster[customername]",
+    "store": "Customermaster[customername]",
+    "area": "Areamaster[areaname]",
+    "region": "Areamaster[areaname]",
+    "sub area": "Subareamaster[subareaname]",
+    "route": "Routemaster[routename]",
+    "salesman": "Salesman[salesmanname1]",
+    "merchandiser": "Salesman[salesmanname1]",
+    "rep": "Salesman[salesmanname1]",
+    "item": "Itemmaster[itemdescription]",
+    "product": "Itemmaster[itemdescription]",
+    "sku": "Itemmaster[itemdescription]",
+    "item group": "Itemgroup[itemgroupname]",
+    "depot": "Depotmaster[depotname]"
+  },
+  "lowerIsBetter": [
+    "OOS %",
+    "OOS Items",
+    "OOS % Latest Date",
+    "Competitor SOS %",
+    "Other SOS"
+  ],
+  "higherIsBetter": [
+    "Company SOS Share %",
+    "Actual SOS",
+    "LTA Compliance %",
+    "Availability on Latest Date",
+    "% Surveyed Outlet",
+    "No of Surveyed Customer"
+  ]
+}

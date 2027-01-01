@@ -1,0 +1,1456 @@
+{
+ "_about": "Business terms and everyday wordings of sales reports, in plain words. 'figures' finds the report's own figures for the follow-up buttons. Meanings marked 'usually' are the common ones: a report can work a figure out its own way.",
+ "_verbs_about": "Verbs people use for a figure (3 Dec 2026): each verb form is read as the figure word ('figure'), which the report's own glossary, labels and pages then turn into its figure (so a report with its own expiry figure keeps it for 'expired'). 'belowZero' marks a figure that is no real amount at zero or below (net sales after returns) and words those members, which are never ranked. Order verbs are not here: 'orders' is a figure of its own in reports with order data.",
+ "verbs": [
+  {
+   "forms": [
+    "collect",
+    "collects",
+    "collected",
+    "collecting",
+    "recovered"
+   ],
+   "figure": "collection"
+  },
+  {
+   "forms": [
+    "skip",
+    "skips",
+    "skipped",
+    "skipping"
+   ],
+   "figure": "planned calls not visited"
+  },
+  {
+   "forms": [
+    "kharab"
+   ],
+   "figure": "wastage"
+  },
+  {
+   "forms": [
+    "bikri",
+    "becha",
+    "biki",
+    "bika"
+   ],
+   "figure": "sales"
+  },
+  {
+   "forms": [
+    "wapsi",
+    "wapas"
+   ],
+   "figure": "returns"
+  },
+  {
+   "forms": [
+    "udhaar",
+    "udhar",
+    "baqaya",
+    "bakaya",
+    "baki"
+   ],
+   "figure": "outstanding"
+  },
+  {
+   "forms": [
+    "bill",
+    "bills",
+    "billing"
+   ],
+   "figure": "invoice"
+  },
+  {
+   "forms": [
+    "goal",
+    "goals",
+    "quota",
+    "quotas"
+   ],
+   "figure": "target"
+  },
+  {
+   "forms": [
+    "owe",
+    "owes",
+    "owed",
+    "owing"
+   ],
+   "figure": "outstanding"
+  },
+  {
+   "forms": [
+    "buy",
+    "buys",
+    "bought",
+    "buying",
+    "purchase",
+    "purchases",
+    "purchased",
+    "purchasing"
+   ],
+   "figure": "sales",
+   "belowZero": "returned more than they bought (net sales zero or below)"
+  },
+  {
+   "forms": [
+    "sell",
+    "sells",
+    "sold",
+    "selling"
+   ],
+   "figure": "sales",
+   "belowZero": "took back more than they sold (net sales zero or below)"
+  },
+  {
+   "forms": [
+    "return",
+    "returns",
+    "returned",
+    "returning"
+   ],
+   "figure": "returns"
+  },
+  {
+   "forms": [
+    "loaded",
+    "loading"
+   ],
+   "figure": "load"
+  },
+  {
+   "forms": [
+    "waste",
+    "wastes",
+    "wasted",
+    "wasting"
+   ],
+   "figure": "wastage"
+  },
+  {
+   "forms": [
+    "expire",
+    "expires",
+    "expiring"
+   ],
+   "figure": "expired"
+  },
+  {
+   "forms": [
+    "damage",
+    "damages",
+    "damaging",
+    "broken",
+    "crushed"
+   ],
+   "figure": "damaged"
+  }
+ ],
+ "_phrases_about": "Business phrases (3 Dec 2026): a phrase is read whole, before its single words ('on track' is never a figure called 'Track'). Each form is read as the figure words ('figure'), which the report's glossary, labels and pages turn into its figure; a report without such a figure says so for the whole phrase, with no 'Did you mean' buttons for one of its words. 'about' words the reply. Choices may be written in braces: '{not|never} {pay|paid}' is every combination.",
+ "phrases": [
+  {
+   "forms": [
+    "come back",
+    "comes back",
+    "came back",
+    "coming back",
+    "sent back",
+    "sends back",
+    "send back"
+   ],
+   "figure": "returns",
+   "about": "goods customers gave back"
+  },
+  {
+   "forms": [
+    "came back expired",
+    "come back expired",
+    "comes back expired",
+    "returned expired",
+    "sent back expired",
+    "gone off",
+    "went off"
+   ],
+   "figure": "expiry",
+   "about": "goods given back because their date had passed"
+  },
+  {
+   "forms": [
+    "without a sale",
+    "without sale",
+    "without any sale",
+    "without selling",
+    "no sale visits",
+    "empty visits"
+   ],
+   "figure": "no sales customers",
+   "prefer": "unproductive calls",
+   "about": "visits where nothing was sold"
+  },
+  {
+   "forms": [
+    "start late",
+    "starts late",
+    "started late",
+    "starting late",
+    "start early",
+    "starts early",
+    "start the day",
+    "starts the day"
+   ],
+   "figure": "route start time",
+   "about": "when the route day starts"
+  },
+  {
+   "forms": [
+    "driving time",
+    "travel time",
+    "travelling time",
+    "time on the road",
+    "time spent driving",
+    "time between customers"
+   ],
+   "figure": "transport time",
+   "about": "time in the field not spent at customers"
+  },
+  {
+   "forms": [
+    "time with each customer",
+    "time spent with each customer",
+    "time spent per customer",
+    "time spent at each customer",
+    "time at each customer",
+    "time with a customer"
+   ],
+   "figure": "time per customer",
+   "about": "average time spent at a customer"
+  },
+  {
+   "forms": [
+    "finish late",
+    "finishes late",
+    "finished late",
+    "finish early",
+    "finishes early",
+    "end the day",
+    "ends the day"
+   ],
+   "figure": "route end time",
+   "about": "when the route day ends"
+  },
+  {
+   "forms": [
+    "stuck in the market",
+    "money stuck",
+    "stuck with customers",
+    "stuck in market"
+   ],
+   "figure": "outstanding",
+   "about": "what customers have not paid yet"
+  },
+  {
+   "forms": [
+    "load gets sold",
+    "load is sold",
+    "load was sold",
+    "load we sell",
+    "of the load sold",
+    "sell through",
+    "sold from the load"
+   ],
+   "figure": "stock utilization",
+   "about": "the part of the load that was sold"
+  },
+  {
+   "forms": [
+    "every day to reach",
+    "per day to reach",
+    "each day to reach",
+    "a day to reach",
+    "daily to reach",
+    "every day to hit",
+    "per day to hit",
+    "needed per day"
+   ],
+   "prefer": "required daily sales",
+   "figure": "daily sales target",
+   "about": "what to sell each day for the target"
+  },
+  {
+   "forms": [
+    "missed visits",
+    "missed visit",
+    "missed calls",
+    "missed customers",
+    "skipped visits",
+    "skipped customers",
+    "not visited",
+    "did not visit",
+    "didn t visit",
+    "never visited",
+    "did we miss",
+    "fewer customers than planned",
+    "fewer visits than planned"
+   ],
+   "figure": "planned calls not visited",
+   "about": "planned customers that were not visited"
+  },
+  {
+   "forms": [
+    "not settled",
+    "not settled yet",
+    "unsettled invoices",
+    "pending payment",
+    "pending payments",
+    "payment pending",
+    "payments pending",
+    "still outstanding",
+    "payment baki"
+   ],
+   "figure": "outstanding",
+   "about": "what customers have not paid yet"
+  },
+  {
+   "forms": [
+    "unscheduled visits",
+    "unscheduled calls",
+    "visits not on the plan",
+    "off route visits"
+   ],
+   "figure": "unplanned calls",
+   "about": "visits outside the plan"
+  },
+  {
+   "forms": [
+    "free goods",
+    "free of cost",
+    "free items",
+    "free cases",
+    "goods given free",
+    "items given free"
+   ],
+   "figure": "promotional value",
+   "about": "goods given free in promotions"
+  },
+  {
+   "forms": [
+    "money received",
+    "cash received",
+    "payments received"
+   ],
+   "figure": "collection",
+   "about": "what customers paid"
+  },
+  {
+   "forms": [
+    "not paid",
+    "not paid us",
+    "have not paid",
+    "has not paid",
+    "haven t paid",
+    "hasn t paid",
+    "didn t pay",
+    "did not pay",
+    "not yet paid",
+    "yet to pay",
+    "still to pay",
+    "still has to pay",
+    "still have to pay"
+   ],
+   "figure": "outstanding",
+   "about": "what customers have not paid yet"
+  },
+  {
+   "forms": [
+    "on track",
+    "off track",
+    "on target",
+    "off target",
+    "on plan",
+    "behind plan",
+    "behind target",
+    "behind the plan",
+    "behind the target",
+    "ahead of plan",
+    "ahead of target",
+    "ahead of the plan",
+    "ahead of the target",
+    "achieved vs target",
+    "actual vs target",
+    "target vs actual",
+    "actual vs plan",
+    "plan vs actual",
+    "vs target",
+    "vs plan",
+    "versus target",
+    "versus plan",
+    "against target",
+    "against plan",
+    "meeting target",
+    "meeting the target",
+    "meeting our target",
+    "meet the target",
+    "hitting target",
+    "hitting the target",
+    "hit the target",
+    "reach the target",
+    "reaching the target"
+   ],
+   "figure": "target achievement",
+   "about": "what was achieved against the target or plan"
+  },
+  {
+   "forms": [
+    "{not|never|didn t|don t|doesn t|haven t|hasn t} {pay|pays|paid|paying|settle|settled} {on time|in time|when due|by the due date|before the due date}",
+    "{not|never|didn t|don t|doesn t|haven t|hasn t} {pay|paid} us {on time|in time}",
+    "{pay|pays|paid|paying} {late|too late|us late}",
+    "late {payer|payers|paying|payment|payments}",
+    "late with {payment|payments|paying|their payment|their payments}",
+    "behind {on|with} {payment|payments|their payments}",
+    "{past|after|over} {the|its|their} due date",
+    "past due"
+   ],
+   "figure": "overdue",
+   "about": "money that should have been paid by now"
+  },
+  {
+   "forms": [
+    "{refuse|refuses|refused|refusing} to {buy|order|purchase|take anything}",
+    "{end|ends|ended|ending} {with no|without a|without an|without any} {sale|order}",
+    "{visit|visits|call|calls} with no {sale|sales|order|orders}"
+   ],
+   "figure": "no sales customers",
+   "prefer": "unproductive calls",
+   "about": "visits where nothing was sold"
+  },
+  {
+   "forms": [
+    "{in|into} {the|a} {bin|trash|dustbin|garbage|rubbish}",
+    "{end|ends|ended|ending|end up|ends up|ended up} {in|into} the {bin|trash|dustbin|garbage|rubbish}"
+   ],
+   "figure": "wastage",
+   "about": "stock thrown away as waste"
+  },
+  {
+   "forms": [
+    "throw away",
+    "throws away",
+    "threw away",
+    "thrown away",
+    "throwing away",
+    "thrown out",
+    "throw out",
+    "throws out"
+   ],
+   "figure": "wastage",
+   "about": "stock thrown away as waste"
+  }
+ ],
+ "_ways_about": "Everyday ways of describing a figure (23 Dec 2026), used ONLY by the search by meaning (semantic-layer.js, embeddings.js): they help find which figures to offer the AI for a question, and never decide an answer or are shown. 'figure': the figure's name or words, the first one the report has. Each checked against the figure's own definition. Plain words, no customer or place names.",
+ "ways": [
+  {
+   "figure": [
+    "sales",
+    "net sales"
+   ],
+   "say": [
+    "what we sold",
+    "money made from selling to shops",
+    "how much business we did",
+    "what customers bought from us",
+    "our income from shops"
+   ]
+  },
+  {
+   "figure": [
+    "gross sales value",
+    "gross sales"
+   ],
+   "say": [
+    "sales before returns and wastage are taken off",
+    "sold before any deductions",
+    "everything we sold at full price"
+   ]
+  },
+  {
+   "figure": [
+    "credit sales value",
+    "credit sales"
+   ],
+   "say": [
+    "sold on credit to be paid later",
+    "goods given without getting money on the spot",
+    "sales not paid in cash at once"
+   ]
+  },
+  {
+   "figure": [
+    "promotional value",
+    "promotion"
+   ],
+   "say": [
+    "discounts and offers given to shops",
+    "value of promotions"
+   ]
+  },
+  {
+   "figure": [
+    "adjustment value",
+    "adjustment"
+   ],
+   "say": [
+    "everything taken off gross sales",
+    "returns wastage and promotions together"
+   ]
+  },
+  {
+   "figure": [
+    "sales per day",
+    "sales value/day"
+   ],
+   "say": [
+    "what we sell on a normal day",
+    "average sold in a day"
+   ]
+  },
+  {
+   "figure": [
+    "sales per customer",
+    "drop size per customer"
+   ],
+   "say": [
+    "how much one shop buys on average",
+    "average purchase of a customer"
+   ]
+  },
+  {
+   "figure": [
+    "average invoice value",
+    "avg sales per invoice",
+    "drop size per invoice"
+   ],
+   "say": [
+    "size of a typical bill",
+    "how big is one bill on average"
+   ]
+  },
+  {
+   "figure": [
+    "average price per ltr",
+    "average price"
+   ],
+   "say": [
+    "price we get for one litre",
+    "how much a litre is sold for"
+   ]
+  },
+  {
+   "figure": [
+    "skus per invoice"
+   ],
+   "say": [
+    "how many different products are on one bill",
+    "range of products a shop takes at a time"
+   ]
+  },
+  {
+   "figure": [
+    "invoice count",
+    "distinct invoice",
+    "no of invoice"
+   ],
+   "say": [
+    "number of bills we made",
+    "how many bills were issued"
+   ]
+  },
+  {
+   "figure": [
+    "customer count",
+    "distinct customers"
+   ],
+   "say": [
+    "number of shops that bought from us",
+    "how many shops we sold to"
+   ]
+  },
+  {
+   "figure": [
+    "growth vs last year",
+    "sales value vs ly"
+   ],
+   "say": [
+    "are we growing",
+    "better or worse than a year ago",
+    "selling more or less than twelve months back"
+   ]
+  },
+  {
+   "figure": [
+    "growth vs previous period"
+   ],
+   "say": [
+    "better or worse than the period before",
+    "did business go up or down"
+   ]
+  },
+  {
+   "figure": [
+    "collection amount",
+    "collection"
+   ],
+   "say": [
+    "money customers paid us",
+    "money brought back from the market",
+    "payments the salesmen got in"
+   ]
+  },
+  {
+   "figure": [
+    "cash collection"
+   ],
+   "say": [
+    "cash money customers paid",
+    "cash handed over to salesmen",
+    "notes and coins collected on the route"
+   ]
+  },
+  {
+   "figure": [
+    "cheque collection"
+   ],
+   "say": [
+    "paid by cheque",
+    "cheques received from shops"
+   ]
+  },
+  {
+   "figure": [
+    "cash collection %"
+   ],
+   "say": [
+    "how much of the payments came in cash"
+   ]
+  },
+  {
+   "figure": [
+    "collection % of sales",
+    "fin collection rate %"
+   ],
+   "say": [
+    "how much of what we sold has been paid",
+    "are shops paying for what they buy"
+   ]
+  },
+  {
+   "figure": [
+    "total outstanding",
+    "outstanding"
+   ],
+   "say": [
+    "money shops still have to give us",
+    "unpaid bills",
+    "pending money in the market",
+    "goods given on credit and not paid back"
+   ]
+  },
+  {
+   "figure": [
+    "overdue amount",
+    "overdue collection"
+   ],
+   "say": [
+    "money past its due date",
+    "customers paying late",
+    "late payments we are waiting for"
+   ]
+  },
+  {
+   "figure": [
+    "overdue %"
+   ],
+   "say": [
+    "share of the debt that is late"
+   ]
+  },
+  {
+   "figure": [
+    "outstanding >91"
+   ],
+   "say": [
+    "very old unpaid bills",
+    "debt older than three months"
+   ]
+  },
+  {
+   "figure": [
+    "open invoices"
+   ],
+   "say": [
+    "how many bills are still unpaid"
+   ]
+  },
+  {
+   "figure": [
+    "customers with outstanding"
+   ],
+   "say": [
+    "how many shops still owe us"
+   ]
+  },
+  {
+   "figure": [
+    "credit utilization %"
+   ],
+   "say": [
+    "how much of the credit limit is used up",
+    "who is close to the credit limit"
+   ]
+  },
+  {
+   "figure": [
+    "credit limit"
+   ],
+   "say": [
+    "how much credit a shop may take"
+   ]
+  },
+  {
+   "figure": [
+    "good return value",
+    "good return",
+    "returns"
+   ],
+   "say": [
+    "good stock that shops gave back",
+    "sellable products taken back from customers"
+   ]
+  },
+  {
+   "figure": [
+    "return %",
+    "good return % on sales"
+   ],
+   "say": [
+    "how much of our sales comes back",
+    "share of goods given back"
+   ]
+  },
+  {
+   "figure": [
+    "wastage value",
+    "wastage amount",
+    "wastage"
+   ],
+   "say": [
+    "money lost on spoiled and expired goods",
+    "goods thrown in the bin",
+    "loss from bad stock",
+    "products that had to be destroyed"
+   ]
+  },
+  {
+   "figure": [
+    "wastage %",
+    "wastage % on sales"
+   ],
+   "say": [
+    "share of sales lost to spoilage",
+    "how much of what we sell gets spoiled"
+   ]
+  },
+  {
+   "figure": [
+    "wastage vs target %"
+   ],
+   "say": [
+    "are we wasting more than allowed"
+   ]
+  },
+  {
+   "figure": [
+    "expiry value",
+    "expiry"
+   ],
+   "say": [
+    "goods that went past their date",
+    "products too old to sell",
+    "goods that came back expired"
+   ]
+  },
+  {
+   "figure": [
+    "damaged value",
+    "damaged"
+   ],
+   "say": [
+    "broken or crushed goods",
+    "goods spoiled in handling"
+   ]
+  },
+  {
+   "figure": [
+    "qc value"
+   ],
+   "say": [
+    "goods rejected by quality control"
+   ]
+  },
+  {
+   "figure": [
+    "sales target",
+    "sales target qty (ltr)"
+   ],
+   "say": [
+    "how much we planned to sell",
+    "the sales goal"
+   ]
+  },
+  {
+   "figure": [
+    "sales target achievement %",
+    "target achievement"
+   ],
+   "say": [
+    "how close are we to the goal",
+    "percent of the plan we reached"
+   ]
+  },
+  {
+   "figure": [
+    "sales target gap"
+   ],
+   "say": [
+    "how far we are behind the goal",
+    "what is still missing to reach the plan"
+   ]
+  },
+  {
+   "figure": [
+    "daily sales target"
+   ],
+   "say": [
+    "the goal for one working day"
+   ]
+  },
+  {
+   "figure": [
+    "required daily sales"
+   ],
+   "say": [
+    "how much we must sell every remaining day to make the month"
+   ]
+  },
+  {
+   "figure": [
+    "remaining working days"
+   ],
+   "say": [
+    "working days left in the month",
+    "selling days still to go before the month closes",
+    "how many days are left to sell this month"
+   ]
+  },
+  {
+   "figure": [
+    "planned calls",
+    "planned visits",
+    "planned visit"
+   ],
+   "say": [
+    "shops on the visit plan",
+    "customers the salesman should go to"
+   ]
+  },
+  {
+   "figure": [
+    "total calls made",
+    "total call",
+    "no of visit"
+   ],
+   "say": [
+    "shops the salesmen went to",
+    "how many visits were made"
+   ]
+  },
+  {
+   "figure": [
+    "planned calls not visited",
+    "not covered customers"
+   ],
+   "say": [
+    "shops on the plan that nobody went to",
+    "customers we left out"
+   ]
+  },
+  {
+   "figure": [
+    "call strike rate %",
+    "call strike"
+   ],
+   "say": [
+    "how well salesmen follow their visit plan",
+    "did they go to every shop on the list",
+    "share of the planned visits that was done"
+   ]
+  },
+  {
+   "figure": [
+    "productivity %",
+    "productivity"
+   ],
+   "say": [
+    "how many visits end with a sale",
+    "how successful the visits are"
+   ]
+  },
+  {
+   "figure": [
+    "productive calls"
+   ],
+   "say": [
+    "visits that ended with a sale"
+   ]
+  },
+  {
+   "figure": [
+    "unproductive calls",
+    "no sales customers"
+   ],
+   "say": [
+    "visits where nothing was sold",
+    "went to the shop and came back without an order"
+   ]
+  },
+  {
+   "figure": [
+    "unplanned calls"
+   ],
+   "say": [
+    "visits to shops that were not on the plan"
+   ]
+  },
+  {
+   "figure": [
+    "coverage %",
+    "customer coverage"
+   ],
+   "say": [
+    "share of our shops we reached",
+    "are we reaching all our customers"
+   ]
+  },
+  {
+   "figure": [
+    "covered customers",
+    "covered customer"
+   ],
+   "say": [
+    "number of different shops we reached"
+   ]
+  },
+  {
+   "figure": [
+    "collected customers"
+   ],
+   "say": [
+    "how many shops paid us",
+    "number of customers who gave us money"
+   ]
+  },
+  {
+   "figure": [
+    "calls made per day",
+    "visit / day"
+   ],
+   "say": [
+    "how many shops a salesman sees in a day",
+    "visits in a normal day"
+   ]
+  },
+  {
+   "figure": [
+    "avg visit duration"
+   ],
+   "say": [
+    "how long a salesman stays in a shop",
+    "length of one visit"
+   ]
+  },
+  {
+   "figure": [
+    "time per customer"
+   ],
+   "say": [
+    "minutes spent with one shop"
+   ]
+  },
+  {
+   "figure": [
+    "total visit time"
+   ],
+   "say": [
+    "all the time spent inside shops"
+   ]
+  },
+  {
+   "figure": [
+    "productive visit time %"
+   ],
+   "say": [
+    "share of the time in shops that led to a sale"
+   ]
+  },
+  {
+   "figure": [
+    "field time"
+   ],
+   "say": [
+    "hours the salesman is out in the market",
+    "length of the working day on the road"
+   ]
+  },
+  {
+   "figure": [
+    "transport time"
+   ],
+   "say": [
+    "time lost on the road between shops"
+   ]
+  },
+  {
+   "figure": [
+    "route start time"
+   ],
+   "say": [
+    "when the van leaves in the morning",
+    "what time the salesmen set off"
+   ]
+  },
+  {
+   "figure": [
+    "route end time"
+   ],
+   "say": [
+    "when the van comes back",
+    "what time the salesmen finish"
+   ]
+  },
+  {
+   "figure": [
+    "first invoice time"
+   ],
+   "say": [
+    "when the first sale of the day is made"
+   ]
+  },
+  {
+   "figure": [
+    "last invoice time"
+   ],
+   "say": [
+    "when the last sale of the day is made"
+   ]
+  },
+  {
+   "figure": [
+    "route trip count"
+   ],
+   "say": [
+    "how many trips the vans made"
+   ]
+  },
+  {
+   "figure": [
+    "opening stock value",
+    "opening stock amt",
+    "opening stock"
+   ],
+   "say": [
+    "goods on the van in the morning",
+    "stock at the start of the day"
+   ]
+  },
+  {
+   "figure": [
+    "closing stock value",
+    "closing stock amt",
+    "closing stock"
+   ],
+   "say": [
+    "goods left on the van at the end of the day",
+    "stock the van brings home"
+   ]
+  },
+  {
+   "figure": [
+    "net load value",
+    "load amt",
+    "load"
+   ],
+   "say": [
+    "goods put on the van from the warehouse",
+    "what the van takes out of the depot"
+   ]
+  },
+  {
+   "figure": [
+    "available stock value",
+    "available stock"
+   ],
+   "say": [
+    "everything the van had to sell"
+   ]
+  },
+  {
+   "figure": [
+    "stock utilization %",
+    "stock utilization by amt"
+   ],
+   "say": [
+    "part of the load that really got sold",
+    "how much of what the van takes out does not come back"
+   ]
+  },
+  {
+   "figure": [
+    "stock variance value",
+    "stock variance"
+   ],
+   "say": [
+    "goods missing when the van is counted",
+    "difference between the books and the count",
+    "stock that disappeared"
+   ]
+  },
+  {
+   "figure": [
+    "load cut %",
+    "load cut amt"
+   ],
+   "say": [
+    "goods the salesman asked for and did not get",
+    "load reduced by the warehouse"
+   ]
+  },
+  {
+   "figure": [
+    "transfer in qty (ltr)",
+    "transfer in vol"
+   ],
+   "say": [
+    "goods added to the van during the trip"
+   ]
+  },
+  {
+   "figure": [
+    "transfer out qty (ltr)"
+   ],
+   "say": [
+    "goods taken off the van"
+   ]
+  },
+  {
+   "figure": [
+    "carry-over stock % vs. sales",
+    "carry over"
+   ],
+   "say": [
+    "old stock taken along to the next day"
+   ]
+  },
+  {
+   "figure": [
+    "# of order",
+    "orders"
+   ],
+   "say": [
+    "how many orders shops placed"
+   ]
+  },
+  {
+   "figure": [
+    "cancelled order",
+    "cancelledordernetsalesvalue"
+   ],
+   "say": [
+    "orders that were called off"
+   ]
+  },
+  {
+   "figure": [
+    "# of deliveries",
+    "deliveries"
+   ],
+   "say": [
+    "how many orders were brought to the shops"
+   ]
+  },
+  {
+   "figure": [
+    "order-delivery ratio"
+   ],
+   "say": [
+    "how much of what was ordered really arrived",
+    "are we delivering what shops order"
+   ]
+  },
+  {
+   "figure": [
+    "oos %"
+   ],
+   "say": [
+    "out of stock share",
+    "how often our products are missing on the shelf",
+    "share of empty shelves"
+   ]
+  },
+  {
+   "figure": [
+    "oos items"
+   ],
+   "say": [
+    "out of stock items",
+    "products missing from the shop shelf",
+    "number of products the shop has run out of"
+   ]
+  },
+  {
+   "figure": [
+    "actual sos",
+    "total sos"
+   ],
+   "say": [
+    "share of shelf",
+    "shelf space our products really have",
+    "length of shelf measured in the shop"
+   ]
+  },
+  {
+   "figure": [
+    "competitor sos %",
+    "other sos"
+   ],
+   "say": [
+    "shelf space of other brands",
+    "how much of the shelf our rivals have"
+   ]
+  },
+  {
+   "figure": [
+    "lta agreed sos"
+   ],
+   "say": [
+    "shelf space the shop promised us in the contract",
+    "agreed share of shelf"
+   ]
+  },
+  {
+   "figure": [
+    "lta compliance %"
+   ],
+   "say": [
+    "do shops give us the shelf space they agreed to",
+    "is the shelf agreement kept"
+   ]
+  },
+  {
+   "figure": [
+    "msl items"
+   ],
+   "say": [
+    "must stock list items",
+    "products every shop has to carry"
+   ]
+  },
+  {
+   "figure": [
+    "active customers"
+   ],
+   "say": [
+    "shops that are live on our books",
+    "customers we serve now"
+   ]
+  },
+  {
+   "figure": [
+    "no of surveyed customer"
+   ],
+   "say": [
+    "shops the merchandisers checked"
+   ]
+  },
+  {
+   "figure": [
+    "% surveyed outlet"
+   ],
+   "say": [
+    "share of shops that were checked"
+   ]
+  }
+ ],
+ "concepts": [
+  {
+   "id": "coverage",
+   "kind": "term",
+   "aliases": [
+    "coverage",
+    "customer coverage",
+    "route coverage"
+   ],
+   "answer": "Coverage is about the route plan and how it was carried out: the customers each route was planned to visit, and which of them were visited.",
+   "figures": "coverage|visit|planned"
+  },
+  {
+   "id": "nosale",
+   "kind": "term",
+   "aliases": [
+    "no sale",
+    "no sales",
+    "nosale",
+    "no sale customer",
+    "no sales customer",
+    "no sales customers"
+   ],
+   "answer": "A no-sale is a customer visit that ended without a sale; each one is recorded as a no-sale transaction. It is not the same as a not-serviced customer, who was planned but not serviced.",
+   "figures": "no ?sale"
+  },
+  {
+   "id": "notserviced",
+   "kind": "term",
+   "aliases": [
+    "not serviced",
+    "non serviced",
+    "nonserviced",
+    "unserviced",
+    "not serviced customer",
+    "non serviced customer",
+    "not serviced customers",
+    "non serviced customers"
+   ],
+   "answer": "A not-serviced customer was planned for the route but not serviced. A customer who was visited but did not buy is a no-sale instead.",
+   "figures": "serviced|coverage"
+  },
+  {
+   "id": "invoice",
+   "kind": "term",
+   "aliases": [
+    "invoice",
+    "invoices",
+    "sales flow",
+    "sales structure",
+    "invoice structure",
+    "sale"
+   ],
+   "answer": "Each sale is an invoice: an invoice header (one per transaction) with its lines, one per item sold.",
+   "figures": "sales|invoice"
+  },
+  {
+   "id": "msl",
+   "kind": "term",
+   "aliases": [
+    "msl",
+    "must sell list",
+    "must sell",
+    "must selling",
+    "msl oos",
+    "msl out of stock",
+    "msl compliance",
+    "must sell items",
+    "must selling goods"
+   ],
+   "answer": "MSL is the must-sell list: the items each customer must stock, by division and category. A report can only show it when its data includes the list.",
+   "figures": "msl|must ?sell"
+  },
+  {
+   "id": "planogram",
+   "kind": "term",
+   "aliases": [
+    "planogram",
+    "pog",
+    "pog compliance",
+    "planogram compliance"
+   ],
+   "answer": "A planogram (PoG) is the picture of how items should sit on the shelf. PoG compliance compares the shelf with it.",
+   "figures": "pog|planogram"
+  },
+  {
+   "id": "callcompletion",
+   "kind": "term",
+   "aliases": [
+    "call completion",
+    "call completion %",
+    "call completion rate",
+    "calls",
+    "actual calls",
+    "successful calls",
+    "planned calls"
+   ],
+   "answer": "Planned calls are the visits on the journey plan; actual calls are the visits made (planned and unplanned); successful calls are visits that ended in a sale or order. Call completion is usually actual planned calls as a share of planned calls. This report may work its figure out differently.",
+   "figures": "call|visit|coverage"
+  },
+  {
+   "id": "strikerate",
+   "kind": "term",
+   "aliases": [
+    "strike rate",
+    "strike",
+    "call strike",
+    "strike rate %"
+   ],
+   "answer": "Strike rate is usually the share of calls (visits) that ended in a sale or order: successful calls ÷ actual calls. A report can define its own strike rate differently, so check how its figure is worked out.",
+   "figures": "strike"
+  },
+  {
+   "id": "dropsize",
+   "kind": "term",
+   "aliases": [
+    "drop size",
+    "ticket size",
+    "average skus per invoice",
+    "skus per invoice",
+    "lines per invoice"
+   ],
+   "answer": "Drop size is usually the sales per customer (or per visit) and ticket size the sales per invoice; average SKUs per invoice counts the different items on each invoice. This report may work its figures out differently.",
+   "figures": "drop|ticket|sku"
+  },
+  {
+   "id": "fillrate",
+   "kind": "term",
+   "aliases": [
+    "fill rate",
+    "case fill rate",
+    "order fill rate"
+   ],
+   "answer": "Fill rates measure how much of what was ordered was delivered: case fill rate usually compares cases delivered with cases ordered, and order fill rate the orders delivered in full with all orders. This report may work them out differently.",
+   "figures": "fill"
+  },
+  {
+   "id": "zerosales",
+   "kind": "term",
+   "aliases": [
+    "zero sales customers",
+    "zero sales customer",
+    "zero sales",
+    "customers with assets and no sales",
+    "zero sales with assets"
+   ],
+   "answer": "Zero-sales customers are customers with no sales in the period (month to date, or the last 3 months), split by whether they have company assets such as a cooler. Lower is better.",
+   "figures": "zero|no ?sale"
+  },
+  {
+   "id": "distribution",
+   "kind": "term",
+   "aliases": [
+    "distribution",
+    "numeric distribution",
+    "distribution achieved",
+    "distribution vs target"
+   ],
+   "answer": "Distribution achieved vs target compares the customers buying each category or SKU with the target number of customers for it.",
+   "figures": "distribution"
+  }
+ ],
+ "_short": "ATP CDC FIFO FOC GPS HHT KPI LPO LTA MSL MTD OOS OTP PDC POD POG POS POSM QTD SKU SOS VAT YTD: short words of the trade, never read as a slip of the keyboard"
+}

@@ -1,0 +1,313 @@
+{
+  "_readme": "Business words of van sales: sales, returns, wastage, stock, visits, collections (volumes in pieces and litres). A glossary is used only for a report whose model has most of the names it mentions. For another report, copy the file, change the names after \"the measure\" and \"the column\", and keep the words people use.",
+  "context": "a van-sales / route-sales business (products sold from vans on routes)",
+  "terms": [
+    {
+      "term": "sales / revenue / net sales / turnover / sales value / net sales value / mabiaat / mabiat / mabi'aat",
+      "means": "the measure Sales Value (net: gross sales minus good returns and wastage). Use Sales Qty (Ltr) only if the user says units, quantity or volume"
+    },
+    {
+      "term": "gross sales / gross sales value",
+      "means": "the measure Gross Sales Value"
+    },
+    {
+      "term": "quantity sold / units sold / volume sold / litres sold / liters sold / sales volume / sales quantity / sales qty / sold quantity / sold qty / volume / total volume / volume in litres / volume in liters / total litres / total liters",
+      "means": "the measure Sales Qty (Ltr)"
+    },
+    {
+      "term": "returns / good returns / sellable returns",
+      "means": "the measure Good Return Value (a value). Use Good Return Qty (Ltr) only if the user says units, quantity or volume"
+    },
+    {
+      "term": "wastage / bad returns / write off",
+      "means": "the measure Wastage Value (a value: expiry + damaged + QC). Use Wastage Qty (Ltr) only if the user says units, quantity or volume"
+    },
+    {
+      "term": "expiry / expired",
+      "means": "the measure Expiry Value"
+    },
+    {
+      "term": "damaged / damage",
+      "means": "the measure Damaged Value"
+    },
+    {
+      "term": "wastage % / wastage percentage / wastage rate",
+      "means": "the measure Wastage %"
+    },
+    {
+      "term": "return % / return rate / return percentage / good return %",
+      "means": "the measure Return %"
+    },
+    {
+      "term": "invoices / number of invoices / invoice count",
+      "means": "the measure Invoice Count"
+    },
+    {
+      "term": "drop size / average invoice value / average bill value",
+      "means": "the measure Average Invoice Value"
+    },
+    {
+      "term": "sales per day / daily sales / average daily sales",
+      "means": "the measure Sales per Day"
+    },
+    {
+      "term": "price per litre / average price / asp",
+      "means": "the measure Average Price per Ltr"
+    },
+    {
+      "term": "collection / collections / amount collected / amount paid / payments / tahseel / tahsil / tahseelat",
+      "means": "the measure Collection Amount"
+    },
+    {
+      "term": "cash collection / cash collected",
+      "means": "the measure Cash Collection"
+    },
+    {
+      "term": "cheque collection / cheque collected",
+      "means": "the measure Cheque Collection"
+    },
+    {
+      "term": "credit sales / sales on credit",
+      "means": "the measure Credit Sales Value"
+    },
+    {
+      "term": "collection % / collection rate / collection % of sales",
+      "means": "the measure Collection % of Sales"
+    },
+    {
+      "term": "outstanding / outstanding balance / receivables / amount due / balance due / dues / open balance",
+      "means": "the measure Total Outstanding (open invoices as of today; not filtered by date)"
+    },
+    {
+      "term": "overdue / overdue amount / past due",
+      "means": "the measure Overdue Amount"
+    },
+    {
+      "term": "overdue % / overdue percentage",
+      "means": "the measure Overdue %"
+    },
+    {
+      "term": "credit utilization / credit used",
+      "means": "the measure Credit Utilization %"
+    },
+    {
+      "term": "open invoices / unpaid invoices",
+      "means": "the measure Open Invoices"
+    },
+    {
+      "term": "closing stock / van stock / stock on hand / stock left",
+      "means": "the measure Closing Stock Value (a value, as at the end of the last day selected). Use Closing Stock Qty (Pcs) only if the user says units, quantity or volume"
+    },
+    {
+      "term": "opening stock / begin stock",
+      "means": "the measure Opening Stock Value (a value, as on the first day selected). Use Opening Stock Qty (Pcs) only if the user says units, quantity or volume"
+    },
+    {
+      "term": "load / loading / van load / stock loaded",
+      "means": "the measure Net Load Value (a value: loaded + added - cut). Use Net Load Qty (Pcs) only if the user says units, quantity or volume"
+    },
+    {
+      "term": "transfer in / load added",
+      "means": "the measure Transfer In Qty (Pcs)"
+    },
+    {
+      "term": "transfer out / load cut / load removed",
+      "means": "the measure Transfer Out Qty (Pcs)"
+    },
+    {
+      "term": "stock variance / stock difference / unaccounted stock",
+      "means": "the measure Stock Variance Value. Use Stock Variance Qty (Pcs) only if the user says units, quantity or volume"
+    },
+    {
+      "term": "stock utilization / stock utilisation",
+      "means": "the measure Stock Utilization %"
+    },
+    {
+      "term": "calls / planned calls / journey plan calls",
+      "means": "the measure Planned Calls"
+    },
+    {
+      "term": "visits / calls made / visited / ziyarat / zyarat / ziyara",
+      "means": "the measure Total Calls Made"
+    },
+    {
+      "term": "strike rate / call strike / call completion",
+      "means": "the measure Call Strike Rate %"
+    },
+    {
+      "term": "productivity / productive % / call productivity",
+      "means": "the measure Productivity %"
+    },
+    {
+      "term": "productive calls / productive visits",
+      "means": "the measure Productive Calls"
+    },
+    {
+      "term": "coverage / customer coverage",
+      "means": "the measure Coverage %"
+    },
+    {
+      "term": "covered customers",
+      "means": "the measure Covered Customers"
+    },
+    {
+      "term": "visit duration / time per visit",
+      "means": "the measure Avg Visit Duration (min)"
+    },
+    {
+      "term": "target / sales target / volume target / hadaf / ahdaf",
+      "means": "the measure Sales Target Qty (Ltr)"
+    },
+    {
+      "term": "achievement / target achievement / sales target achievement / sales achievement / achieved %",
+      "means": "the measure Sales Target Achievement %"
+    },
+    {
+      "term": "on track / on target / off track / behind plan / behind target / ahead of plan / ahead of target / achieved vs target / actual vs target / target vs actual / sales vs target / vs target / vs plan / against target / on plan / meeting target / meeting the target / meeting our target / meet the target / hitting target / hitting the target / hit the target / reaching the target",
+      "means": "the measure Sales Target Achievement % (achieved litres as a share of the sales target, Sales Achieved Qty (Ltr) over Sales Target Qty (Ltr); 100% = on target, below = behind)"
+    },
+    {
+      "term": "salesman / sales rep / driver",
+      "means": "the column Dim_Salesman[salesmanname1]"
+    },
+    {
+      "term": "region / area",
+      "means": "the column Dim_Area[areaname]; use Dim_SubArea[subareaname] for sub-areas and Dim_Regionmaster[regionmstname] when the user says region master"
+    },
+    {
+      "term": "product / sku / item",
+      "means": "the column Dim_Item[itemdescription]"
+    },
+    {
+      "term": "how many customers owe us / how many customers owe us money / how many customers owe money / how many customers who owe us money / number of customers who owe us money",
+      "means": "the measure Customers with Outstanding"
+    },
+    {
+      "term": "how many customers were billed / how many customers were invoiced / how many customers did we bill / how many customers billed / number of customers billed / number of customers invoiced / number of billed customers",
+      "means": "the measure Customer Count (customers with at least one invoice)"
+    },
+    {
+      "term": "outlet / shop / customer",
+      "means": "the column Dim_Customer[customername]"
+    }
+  ],
+  "displayNames": {
+    "Sales Value": "Sales",
+    "Sales Qty (Ltr)": "Litres sold",
+    "Good Return Value": "Good returns",
+    "Wastage Value": "Wastage",
+    "Total Outstanding": "Outstanding",
+    "Collection Amount": "Collection",
+    "Closing Stock Value": "Closing van stock",
+    "Opening Stock Value": "Opening van stock",
+    "Call Strike Rate %": "Call strike rate",
+    "Net Load Value": "Van load"
+  },
+  "nouns": {
+    "item": "Dim_Item[itemdescription]",
+    "weekday": "Dim_Calendar[Day Name]",
+    "day of week": "Dim_Calendar[Day Name]",
+    "day of the week": "Dim_Calendar[Day Name]",
+    "day name": "Dim_Calendar[Day Name]",
+    "product": "Dim_Item[itemdescription]",
+    "sku": "Dim_Item[itemdescription]",
+    "route": "Dim_Route[routename]",
+    "van": "Dim_Route[routename]",
+    "salesman": "Dim_Salesman[salesmanname1]",
+    "sales rep": "Dim_Salesman[salesmanname1]",
+    "rep": "Dim_Salesman[salesmanname1]",
+    "driver": "Dim_Salesman[salesmanname1]",
+    "supervisor": "Dim_Supervisor[supervisorname]",
+    "customer": "Dim_Customer[customername]",
+    "outlet": "Dim_Customer[customername]",
+    "shop": "Dim_Customer[customername]",
+    "store": "Dim_Customer[customername]",
+    "area": "Dim_Area[areaname]",
+    "region": "Dim_Area[areaname]",
+    "sub area": "Dim_SubArea[subareaname]",
+    "depot": "Dim_Depo[depotname]",
+    "category": "Dim_Category[categoryname]",
+    "customer category": "Dim_Category[categoryname]",
+    "channel": "Dim_Channel[channelname]",
+    "item group": "Dim_Itemgroup[itemgroupname]",
+    "major category": "Dim_Majorcategory[description]",
+    "sub major category": "Dim_Sub_Majorcategory[description]",
+    "package": "Dim_Itempackage[packagedescription]",
+    "pack": "Dim_Itempackage[packagedescription]",
+    "ageing bucket": "Fact_Ageing[Ageing Bucket]",
+    "aging bucket": "Fact_Ageing[Ageing Bucket]",
+    "ageing": "Fact_Ageing[Ageing Bucket]",
+    "aging": "Fact_Ageing[Ageing Bucket]",
+    "age bucket": "Fact_Ageing[Ageing Bucket]",
+    "payment type": "Fact_Cashchequedetail[Payment Type]",
+    "company group": "Dim_Comapnygroup[description]",
+    "company": "Dim_Company[name]",
+    "country": "Dim_Country[countryname]"
+  },
+  "unitPairs": [
+    {
+      "pieces": "Opening Stock Qty (Pcs)",
+      "litres": "Opening Stock Qty (Ltr)"
+    },
+    {
+      "pieces": "Closing Stock Qty (Pcs)",
+      "litres": "Closing Stock Qty (Ltr)"
+    },
+    {
+      "pieces": "Average Closing Stock Qty (Pcs)",
+      "litres": "Average Closing Stock Qty (Ltr)"
+    },
+    {
+      "pieces": "Load Qty (Pcs)",
+      "litres": "Load Qty (Ltr)"
+    },
+    {
+      "pieces": "Transfer In Qty (Pcs)",
+      "litres": "Transfer In Qty (Ltr)"
+    },
+    {
+      "pieces": "Transfer Out Qty (Pcs)",
+      "litres": "Transfer Out Qty (Ltr)"
+    },
+    {
+      "pieces": "Net Load Qty (Pcs)",
+      "litres": "Net Load Qty (Ltr)"
+    },
+    {
+      "pieces": "Van Sales Qty (Pcs)",
+      "litres": "Van Sales Qty (Ltr)"
+    },
+    {
+      "pieces": "Van Good Return Qty (Pcs)",
+      "litres": "Van Good Return Qty (Ltr)"
+    },
+    {
+      "pieces": "Van Damaged Qty (Pcs)",
+      "litres": "Van Damaged Qty (Ltr)"
+    },
+    {
+      "pieces": "Net Stock Movement Qty (Pcs)",
+      "litres": "Net Stock Movement Qty (Ltr)"
+    },
+    {
+      "pieces": "Stock Variance Qty (Pcs)",
+      "litres": "Stock Variance Qty (Ltr)"
+    },
+    {
+      "pieces": "Available Stock Qty (Pcs)",
+      "litres": "Available Stock Qty (Ltr)"
+    },
+    {
+      "pieces": "Total Load Qty (Pcs)",
+      "litres": "Total Load Qty (Ltr)"
+    },
+    {
+      "pieces": "Load Cut % (Pcs)",
+      "litres": "Load Cut %"
+    },
+    {
+      "pieces": "Stock Utilization % (Pcs)",
+      "litres": "Stock Utilization %"
+    }
+  ]
+}

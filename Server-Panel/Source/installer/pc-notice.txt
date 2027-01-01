@@ -1,0 +1,31 @@
+Ask My Model, PC edition {{PACKAGE}}
+====================================
+
+What is installed (for your Windows account only, no administrator rights needed):
+  - Ask My Model Control Panel: start, stop, status, logs
+  - the Ask My Model service, reachable only through this PC
+  - Node.js and cloudflared, used only by Ask My Model
+  - both Ask My Model visuals for Power BI
+Folder: %LOCALAPPDATA%\Ask-My-Model
+
+Installed separately:
+  - Ollama, the local AI engine: https://ollama.com/download
+  - the AI models qwen3:4b-instruct (2.5 GB) and nomic-embed-text (0.3 GB),
+    downloaded by the control panel. Both are licensed under the
+    Apache License 2.0, which allows business use.
+
+How it works
+  - Start opens a temporary public https address (a Cloudflare quick tunnel) that
+    leads to the service on this PC. Power BI needs it to reach the service.
+  - The address changes each time the service starts, and works only while the PC
+    is on and the service runs. For daily use by a team, install the server edition.
+  - Everyone who asks signs in with their own Microsoft account. Their own
+    permissions and row-level security apply.
+  - Stop closes the public address at once.
+
+Updates: run the new Setup. Your settings, logs and prepared visuals are kept, with
+a backup of the previous version (About > Roll back).
+
+Third-party software included, with its licence in the "licenses" folder:
+  Node.js (MIT), cloudflared (Apache License 2.0), express and its dependencies
+  (MIT, ISC, BSD-3-Clause), SCOWL English word list (permissive).

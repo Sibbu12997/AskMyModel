@@ -1,0 +1,22 @@
+# TEMPORARY ADDRESS (until you have a fixed one): a Cloudflare quick tunnel to the bridge. Its
+# https://<random>.trycloudflare.com address CHANGES every time this service starts; see the guide, step 6.
+# Remove it (systemctl disable --now ask-my-model-quicktunnel) once the named tunnel is running.
+[Unit]
+Description=Ask My Model quick tunnel (interim, address changes on restart)
+After=network-online.target ask-my-model.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=askmymodel
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:3220
+Restart=on-failure
+# 60 s, not 10: when Cloudflare refuses new quick tunnels (429 / 500), fast retries keep its limit hit
+RestartSec=60
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
