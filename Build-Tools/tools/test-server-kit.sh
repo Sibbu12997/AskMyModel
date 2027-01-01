@@ -528,7 +528,7 @@ up_server() {   # up_server <name>: a server on release 9.0.1 (9.0.0 before it) 
     sed -e "s#/data/ask-my-model#$R/data#g" -e "s#/etc/systemd#$R/etc/systemd#g" -e "s#/etc/ask-my-model#$R/etc/ask-my-model#g" -e "s#/usr/local/#$R/usr/local/#g" -e "s#/opt/ask-my-model#$R/opt#g" -e "s#/var/log/ask-my-model#$R/var/log#g" -e "s#/run/ask-my-model#$R/run-ask-my-model#g" "$KIT/$f" > "$R/kit/$f"; done
   printf '#!/bin/bash\nexit 0\n' > "$R/kit/folders.sh"; cp "$KIT/node-version" "$KIT/env.server.example" "$R/kit/"; cp -r "$KIT"/{systemd,cloudflared,apache,nginx} "$R/kit/"
   echo '{}' > "$R/kit/bridge/data/model-library.json"; echo '// new' > "$R/kit/bridge/server.js"; echo '{ "version": "9.0.2" }' > "$R/kit/VERSION.json"
-  cp "$R"/kit/{backup.sh,update.sh} "$R/data/kit/"; cp "$R/kit/systemd/ollama-override.conf" "$R/etc/systemd/system/ollama.service.d/override.conf"
+  cp "$R"/kit/{backup.sh,update.sh} "$R/data/kit/"; chmod 755 "$R/data/kit/"*.sh; cp "$R/kit/systemd/ollama-override.conf" "$R/etc/systemd/system/ollama.service.d/override.conf"
   printf 'ASKMYMODEL_PORT=3220\nASKMYMODEL_EMBED_MODEL=nomic-embed-text\nASKMYMODEL_SERVICE_VIEW_KEY=v\n' > "$R/data/config/.env"
   st() { printf '#!/bin/bash\n%s\n' "$2" > "$R/bin/$1"; chmod +x "$R/bin/$1"; }
   st id 'case "$*" in -u) echo 0;; -un) echo root;; askadmin) exit 1;; *) exit 0;; esac'; st chown 'exit 0'; st flock 'exit 0'; st sleep 'exit 0'
