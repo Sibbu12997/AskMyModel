@@ -24,7 +24,7 @@ const freePort = () => new Promise(r => { const s = net.createServer(); s.listen
     const store = createStore({ file: path.join(DIR, "b.bin"), idleMs: 1e9, maxMs: 1e9, protect: () => new Promise(() => {}), unprotect: x => x }), t0 = Date.now();
     await Promise.all([store.saveNow(new Map([["a", S("a")]]), 300), sleep(400)]); assert.ok(Date.now() - t0 < 1500);
   });
-  await t("the service's host asks on the input: the bridge says it listens, and ends by itself with code 0", async () => {
+  if (process.platform === "win32") await t("the service's host asks on the input: the bridge says it listens, and ends by itself with code 0", async () => {
     const port = await freePort();
     const c = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true,
       env: { ...process.env, ASKMYMODEL_ENV_FILE: "off", ASKMYMODEL_MODE: "desktop", ASKMYMODEL_PORT: String(port), ASKMYMODEL_SUPERVISED: "1", ASKMYMODEL_HOST_STDIN: "1", ASKMYMODEL_LOG_DIR: DIR, ASKMYMODEL_STORE_DIR: DIR } });
@@ -35,5 +35,6 @@ const freePort = () => new Promise(r => { const s = net.createServer(); s.listen
       c.stdin.write("\uFEFFstop\n")   /* as Windows writes it on a UTF-8 server */; await Promise.race([ended, sleep(8000)]); assert.equal(code, 0);
     } finally { if (code === null) c.kill(); }
   });
+  else console.log("skip - host stdin stop handshake: Windows only");
   console.log(`stop tests: ${passed} passed`); process.exit(0);
 })().catch(e => { console.log(`FAIL - ${e.stack}`); process.exit(1); });
