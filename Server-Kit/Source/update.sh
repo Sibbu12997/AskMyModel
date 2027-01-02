@@ -122,7 +122,7 @@ if [ -f /etc/systemd/system/ask-my-model-quicktunnel.service ]; then install -m 
 install -m 644 "$KIT/systemd/ask-my-model-namedtunnel.service" /etc/systemd/system/ask-my-model-namedtunnel.service
 systemctl daemon-reload
 
-echo "switching: $(basename "$prev") -> $(basename "$FINAL")"
+echo "switching: $(basename "$prev") -> $(basename "$FINAL")" || true  # a disconnected panel must not abort an otherwise safe update
 # from here on the update finishes by itself, new release or old: the panel's connection dropping, or a restart
 # that reports an error, no longer ends it on a release that doesn't answer
 trap '' PIPE; set +e

@@ -528,7 +528,7 @@ up_server() {   # up_server <name>: a server on release 9.0.1 (9.0.0 before it) 
     sed -e "s#/data/ask-my-model#$R/data#g" -e "s#/etc/systemd#$R/etc/systemd#g" -e "s#/etc/ask-my-model#$R/etc/ask-my-model#g" -e "s#/usr/local/#$R/usr/local/#g" -e "s#/opt/ask-my-model#$R/opt#g" -e "s#/var/log/ask-my-model#$R/var/log#g" -e "s#/run/ask-my-model#$R/run-ask-my-model#g" "$KIT/$f" > "$R/kit/$f"; done
   printf '#!/bin/bash\nexit 0\n' > "$R/kit/folders.sh"; cp "$KIT/node-version" "$KIT/env.server.example" "$R/kit/"; cp -r "$KIT"/{systemd,cloudflared,apache,nginx} "$R/kit/"
   echo '{}' > "$R/kit/bridge/data/model-library.json"; echo '// new' > "$R/kit/bridge/server.js"; echo '{ "version": "9.0.2" }' > "$R/kit/VERSION.json"
-  cp "$R"/kit/{backup.sh,update.sh} "$R/data/kit/"; cp "$R/kit/systemd/ollama-override.conf" "$R/etc/systemd/system/ollama.service.d/override.conf"
+  cp "$R"/kit/{backup.sh,update.sh} "$R/data/kit/"; chmod 755 "$R/data/kit/"*.sh; cp "$R/kit/systemd/ollama-override.conf" "$R/etc/systemd/system/ollama.service.d/override.conf"
   printf 'ASKMYMODEL_PORT=3220\nASKMYMODEL_EMBED_MODEL=nomic-embed-text\nASKMYMODEL_SERVICE_VIEW_KEY=v\n' > "$R/data/config/.env"
   st() { printf '#!/bin/bash\n%s\n' "$2" > "$R/bin/$1"; chmod +x "$R/bin/$1"; }
   st id 'case "$*" in -u) echo 0;; -un) echo root;; askadmin) exit 1;; *) exit 0;; esac'; st chown 'exit 0'; st flock 'exit 0'; st sleep 'exit 0'
@@ -600,7 +600,7 @@ printf '#!/bin/bash\ncase "$1" in -v) exit 2;; esac\nexec /usr/bin/grep "$@"\n' 
 PATH=$UP/full/bin:$PATH ASKMYMODEL_ADMIN_DRYRUN=1 ASKMYMODEL_ADMIN_DRYWRITE=1 ASKMYMODEL_BASE=$UP/full bash "$KIT/askmymodel-admin" ai-settings queue 12 > "$UP/full/o" 2>&1; rc=$?
 [ "$rc" != 0 ] && [ "$(grep -c . "$UP/full/config/.env")" = 3 ] && grep -qx 'ASKMYMODEL_AI_QUEUE=6' "$UP/full/config/.env" && ok || bad "a full disk never empties .env: $(cat "$UP/full/o")"
 # ---- (2.2.63, the recovery drill of 29 Dec 2026) a lost server made again from one backup; bad backups change nothing
-rs_server() { up_server "$1"; printf 'ASKMYMODEL_SERVICE_ACCESS_KEY=%s\n' "$2" >> "$R/data/config/.env"; cp "$R/kit/restore.sh" "$R/data/kit/"; printf '#!/bin/bash\nexit 0\n' > "$R/data/kit/folders.sh"; mkdir -p "$R/data/models/m" "$R/data/state"; echo "$1-pins" > "$R/data/state/saved-questions.json"; echo "$1" > "$R/data/models/m/definition.json"
+rs_server() { up_server "$1"; printf 'ASKMYMODEL_SERVICE_ACCESS_KEY=%s\n' "$2" >> "$R/data/config/.env"; cp "$R/kit/restore.sh" "$R/data/kit/"; chmod 755 "$R/data/kit/restore.sh"; printf '#!/bin/bash\nexit 0\n' > "$R/data/kit/folders.sh"; mkdir -p "$R/data/models/m" "$R/data/state"; echo "$1-pins" > "$R/data/state/saved-questions.json"; echo "$1" > "$R/data/models/m/definition.json"
   printf '#!/bin/bash\necho "rebuilt $*" >> %s\n' "$R/rebuilt" > "$R/usr/local/sbin/askmymodel-admin"; chmod +x "$R/usr/local/sbin/askmymodel-admin"; }
 snap() { ( cd "$1/data" && find config models state -type f ! -name '.env.lock' | sort | xargs sha256sum; cat "$1"/etc/ask-my-model/* 2>/dev/null | sha256sum ) ; }
 rs_server lost oldkey; A=$R; printf 'boss\tadmin\tK\tA\tT\tserver\n' > "$A/etc/ask-my-model/people"; echo signer > "$A/etc/ask-my-model/kit-signers"; echo TUNNEL_TOKEN=tok > "$A/etc/ask-my-model/tunnel-token"
